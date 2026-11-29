@@ -62,6 +62,14 @@ export async function initializeRevenueCat(userId?: string): Promise<void> {
 
     isInitialized = true;
 
+    // Apple Search Ads attribution: send the AdServices token to RevenueCat.
+    // iOS only; failure is logged and never blocks startup.
+    if (Platform.OS === "ios") {
+      Purchases.enableAdServicesAttributionTokenCollection().catch((err) =>
+        qaLog("subscription", "AdServices attribution collection failed", { error: String(err) }),
+      );
+    }
+
     // Log the RC app user ID so we can find this customer in the dashboard
     try {
       const appUserId = await Purchases.getAppUserID();
