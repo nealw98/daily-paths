@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   View,
@@ -36,8 +36,21 @@ import { computeJournalStreak } from "../../utils/journalStreak";
 import { getScheduledDayOfYear } from "../../utils/dateUtils";
 import { isInternalBuild } from "../../utils/buildProfile";
 import { useWideLayout } from "../../hooks/useLayoutMode";
-import { TodayWide } from "../../components/wide/TodayWide";
-import { getPrayerForDate } from "../../utils/prayerOfTheDay";
+import { ListDetailLayout } from "../../components/layout/ListDetailLayout";
+import { PaneProvider, type PaneControls } from "../../components/layout/PaneContext";
+import { ToolPane } from "../../components/wide/ToolPane";
+import { SpeakerPane } from "../../components/wide/SpeakerPane";
+import { confirmDiscard, forgetKeptDraft } from "../../components/wide/EntryPane";
+import { usePaneMemory } from "../../utils/paneMemory";
+import ReadingDetail from "./reading";
+import { PrayersScreen } from "../../components/prayers/PrayersScreen";
+
+/** What the wide Today's right pane shows (SPEC §11). */
+type TodayPaneItem =
+  | { kind: "reading" }
+  | { kind: "tool"; type: EntryType }
+  | { kind: "prayers" }
+  | { kind: "speaker" };
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -119,7 +132,6 @@ export default function HomeTab() {
   const showPreviewControls = isInternalBuild();
   const [devPaywallFlowVisible, setDevPaywallFlowVisible] = useState(false);
   const wide = useWideLayout();
-  const prayerOfTheDay = useMemo(() => getPrayerForDate(today), [today]);
 
   useEffect(() => {
     AsyncStorage.getItem(QA_REFLECTION_IMAGE_OVERRIDE_KEY)
@@ -254,97 +266,57 @@ export default function HomeTab() {
   // The home tab's container is rendered inside the tab content area, so
   // bottom: 0 is already flush with the top edge of the tab bar.
 
-  // If user picked a journal type, show the editor full-screen
-  if (journalEntryType) {
-    return (
-      <JournalEntryEditor
-        key={journalEntryType}
-        entryType={journalEntryType}
-        navigateToNotebookAfterSave
-        onSave={async (entryType, content, structuredContent) => {
-          await createEntry(entryType, content, structuredContent);
-          setJournalEntryType(null);
-        }}
-        onCancel={() => setJournalEntryType(null)}
-        onSwitchEntryType={setJournalEntryType}
-      />
-    );
-  }
-
-  const devPaywallModal = (
-    <Modal
-      visible={devPaywallFlowVisible}
-      animationType="slide"
-      presentationStyle="fullScreen"
-      onRequestClose={() => setDevPaywallFlowVisible(false)}
-    >
-      <OnboardingFlow
-        initialPaywallOrigin="toolkit"
-        onAccessGranted={() => setDevPaywallFlowVisible(false)}
-      />
-    </Modal>
+  // ─── What the Today rows open ─────────────────────────────────────────
+  // Phone: push the screen, as always. Wide: open it in the right pane.
+  const [paneItem, setPaneItem] = useState<TodayPaneItem>({ kind: "reading" });
+  const paneMemory = usePaneMemory();
+  const paneDirty = useRef(false);
+  const selectPane = useCallback(
+    (item: TodayPaneItem) =>
+      confirmDiscard(paneDirty.current, () => {
+        forgetKeptDraft(paneMemory);
+        paneDirty.current = false;
+        setPaneItem(item);
+      }),
+    [paneMemory],
   );
+  const closePane = useCallback(() => {
+    paneDirty.current = false;
+    setPaneItem({ kind: "reading" });
+  }, []);
+  const expandPane = useCallback(() => {
+    if (paneItem.kind === "reading") {
+      router.push({ pathname: "/(tabs)/reading", params: { expanded: "1" } });
+    } else if (paneItem.kind === "tool") {
+      router.push({ pathname: "/hub/[type]", params: { type: paneItem.type, expanded: "1" } });
+    }
+  }, [paneItem, router]);
+  const paneControls = useMemo<PaneControls>(
+    () => ({
+      close: closePane,
+      expand: expandPane,
+      openTool: (type) => selectPane({ kind: "tool", type }),
+      setDirty: (dirty) => {
+        paneDirty.current = dirty;
+      },
+    }),
+    [closePane, expandPane, selectPane],
+  );
+  const paneKey = paneItem.kind === "tool" ? `tool:${paneItem.type}` : paneItem.kind;
+  const isOpen = (kind: TodayPaneItem["kind"], type?: EntryType) =>
+    wide && paneItem.kind === kind && (type == null || (paneItem.kind === "tool" && paneItem.type === type));
+  const selectedOutline = { borderWidth: 1.5, borderColor: colors.secondary };
 
-  if (wide) {
-    return (
-      <>
-        <TodayWide
-          greeting={getGreeting()}
-          dateLabel={today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-          shortDateLabel={today.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-          heroImage={heroImage}
-          reading={reading}
-          readingLoading={readingLoading}
-          onOpenReading={() => router.push("/(tabs)/reading")}
-          onOpenTool={(type) => router.push(`/hub/${type}` as never)}
-          prayer={prayerOfTheDay}
-          onOpenPrayer={(prayer) =>
-            router.navigate({ pathname: "/(tabs)/prayers", params: { prayerId: prayer.id } })
-          }
-          featuredSpeaker={featuredSpeaker ?? null}
-          onOpenSpeaker={(speaker) =>
-            router.navigate({ pathname: "/(tabs)/speakers", params: { speakerId: speaker.id } })
-          }
-          devAction={showPreviewControls ? (
-            <TouchableOpacity
-              activeOpacity={0.75}
-              onPress={() => setDevPaywallFlowVisible(true)}
-              style={[styles.devPaywallButton, { borderColor: colors.outlineVariant }]}
-              accessibilityRole="button"
-              accessibilityLabel="Open paywall for testing"
-            >
-              <Text style={[styles.devPaywallText, { color: colors.onSurfaceVariant }]}>Paywall</Text>
-            </TouchableOpacity>
-          ) : null}
-        />
-        {devPaywallModal}
-      </>
-    );
-  }
+  const openReading = () => (wide ? selectPane({ kind: "reading" }) : router.push("/(tabs)/reading"));
+  const openTool = (type: EntryType) => (wide ? selectPane({ kind: "tool", type }) : setJournalEntryType(type));
+  // Phone: the Prayers tab, as in 2.8. Wide: the prayers list in the pane.
+  const openPrayers = () => (wide ? selectPane({ kind: "prayers" }) : router.push("/(tabs)/prayers"));
+  const openSpeaker = (speaker: NonNullable<typeof featuredSpeaker>) =>
+    wide
+      ? selectPane({ kind: "speaker" })
+      : router.push({ pathname: "/(tabs)/speakers", params: { speakerId: speaker.id } });
 
-  return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]} edges={[]}>
-      <TealHeader
-        title={new Date().toLocaleDateString("en-US", {
-          weekday: "long",
-          month: "long",
-          day: "numeric",
-          year: "numeric",
-        })}
-        eyebrow="Daily Paths"
-        hideIcon
-        rightAction={showPreviewControls ? (
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => setDevPaywallFlowVisible(true)}
-            style={styles.devPaywallButton}
-            accessibilityRole="button"
-            accessibilityLabel="Open paywall for testing"
-          >
-            <Text style={styles.devPaywallText}>Paywall</Text>
-          </TouchableOpacity>
-        ) : null}
-      />
+  const todayList = (
       <ScrollView
         style={[styles.scroll, { backgroundColor: colors.surface }]}
         contentContainerStyle={styles.content}
@@ -386,10 +358,11 @@ export default function HomeTab() {
         {/* ── Hero Card — Daily Reflection (split view) ── */}
         <TouchableOpacity
           activeOpacity={0.85}
-          onPress={() => router.push("/(tabs)/reading")}
+          onPress={openReading}
           style={styles.heroWrapper}
+          accessibilityState={{ selected: isOpen("reading") }}
         >
-          <View style={styles.heroClip}>
+          <View style={[styles.heroClip, isOpen("reading") && selectedOutline]}>
           {/* Top half: hero image with label + title */}
           <ImageBackground
             source={heroImage}
@@ -478,13 +451,15 @@ export default function HomeTab() {
             <TouchableOpacity
               key={cat.id}
               activeOpacity={0.8}
-              onPress={() => setJournalEntryType(cat.id)}
+              onPress={() => openTool(cat.id)}
               style={styles.toolRow}
+              accessibilityState={{ selected: isOpen("tool", cat.id) }}
             >
               <View
                 style={[
                   styles.toolRowInner,
                   { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceContainerHighest },
+                  isOpen("tool", cat.id) && selectedOutline,
                 ]}
               >
                 <View style={[styles.toolIconPip, { backgroundColor: colors.secondary }]}>
@@ -534,13 +509,15 @@ export default function HomeTab() {
         <View style={[styles.toolsList, { gap: sectionRhythm.betweenCards }]}>
           <TouchableOpacity
             activeOpacity={0.8}
-            onPress={() => router.push("/(tabs)/prayers")}
+            onPress={openPrayers}
             style={styles.toolRow}
+            accessibilityState={{ selected: isOpen("prayers") }}
           >
             <View
               style={[
                 styles.toolRowInner,
                 { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceContainerHighest },
+                isOpen("prayers") && selectedOutline,
               ]}
             >
               <View style={[styles.toolIconPip, { backgroundColor: colors.secondary }]}>
@@ -576,12 +553,11 @@ export default function HomeTab() {
         {featuredSpeaker ? (
           <TouchableOpacity
             activeOpacity={0.85}
-            onPress={() =>
-              router.push({ pathname: "/(tabs)/speakers", params: { speakerId: featuredSpeaker.id } })
-            }
+            onPress={() => openSpeaker(featuredSpeaker)}
             style={styles.heroWrapper}
+            accessibilityState={{ selected: isOpen("speaker") }}
           >
-            <View style={styles.heroClip}>
+            <View style={[styles.heroClip, isOpen("speaker") && selectedOutline]}>
               <View style={[styles.heroTopTeal, { backgroundColor: colors.secondary }]}>
                 <Svg
                   width={400}
@@ -676,6 +652,100 @@ export default function HomeTab() {
         {/* Bottom spacing */}
         <View style={{ height: 32 }} />
       </ScrollView>
+  );
+
+  // If user picked a journal type, show the editor full-screen
+  if (journalEntryType) {
+    return (
+      <JournalEntryEditor
+        key={journalEntryType}
+        entryType={journalEntryType}
+        navigateToNotebookAfterSave
+        onSave={async (entryType, content, structuredContent) => {
+          await createEntry(entryType, content, structuredContent);
+          setJournalEntryType(null);
+        }}
+        onCancel={() => setJournalEntryType(null)}
+        onSwitchEntryType={setJournalEntryType}
+      />
+    );
+  }
+
+  const devPaywallModal = (
+    <Modal
+      visible={devPaywallFlowVisible}
+      animationType="slide"
+      presentationStyle="fullScreen"
+      onRequestClose={() => setDevPaywallFlowVisible(false)}
+    >
+      <OnboardingFlow
+        initialPaywallOrigin="toolkit"
+        onAccessGranted={() => setDevPaywallFlowVisible(false)}
+      />
+    </Modal>
+  );
+
+  // ─── Wide (iPad landscape, open Duo sideways): SPEC §11 ─────────────
+  // The phone Today on the left; the tapped item opens in place on the right
+  // (Sober Dailies' Today list/detail). Nothing is pushed, so no Back.
+  if (wide) {
+    let detail: React.ReactNode;
+    if (paneItem.kind === "tool") {
+      detail = <ToolPane key={paneItem.type} entryType={paneItem.type} memory={paneMemory} />;
+    } else if (paneItem.kind === "prayers") {
+      detail = <PrayersScreen />;
+    } else if (paneItem.kind === "speaker" && featuredSpeaker) {
+      detail = (
+        <SpeakerPane
+          speaker={featuredSpeaker}
+          onClose={closePane}
+          onExpand={(speaker) =>
+            router.navigate({ pathname: "/(tabs)/speakers", params: { speakerId: speaker.id } })
+          }
+        />
+      );
+    } else {
+      detail = <ReadingDetail />;
+    }
+    return (
+      <View style={[styles.safe, { backgroundColor: colors.surface }]}>
+        <ListDetailLayout
+          list={<View style={[styles.safe, { paddingTop: insets.top }]}>{todayList}</View>}
+          detail={
+            <PaneProvider key={paneKey} value={paneControls}>
+              {detail}
+            </PaneProvider>
+          }
+        />
+        {devPaywallModal}
+      </View>
+    );
+  }
+
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]} edges={[]}>
+      <TealHeader
+        title={new Date().toLocaleDateString("en-US", {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        })}
+        eyebrow="Daily Paths"
+        hideIcon
+        rightAction={showPreviewControls ? (
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => setDevPaywallFlowVisible(true)}
+            style={styles.devPaywallButton}
+            accessibilityRole="button"
+            accessibilityLabel="Open paywall for testing"
+          >
+            <Text style={styles.devPaywallText}>Paywall</Text>
+          </TouchableOpacity>
+        ) : null}
+      />
+      {todayList}
       {devPaywallModal}
     </SafeAreaView>
   );
@@ -811,8 +881,9 @@ const styles = StyleSheet.create({
   toolsList: {
     paddingHorizontal: layout.spacing.md,
   },
-  // Tool and prayer rows match the wide Today rows (components/wide/TodayWide.tsx):
-  // a small rounded teal pip, a thin border and a teal chevron.
+  // Tool and prayer rows: a small rounded teal pip, a thin border and a teal
+  // chevron (SPEC §10). The row open in the wide Today's pane gets a 1.5pt
+  // teal outline.
   toolRow: {
     borderRadius: layout.borderRadiusLarge,
   },

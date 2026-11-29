@@ -25,13 +25,18 @@ import { TAB_ITEMS, isTabActive } from "./tabItems";
 export const RAIL_WIDTH = 76;
 
 // Where the strip rail starts, clear of the Duo's status cluster at the top
-// of the strip. The cover's cluster is taller (the camera sits above the clock).
-const STRIP_TOP = 150;
-const STRIP_TOP_COVER = 185;
+// of the strip (SPEC §11). iOS doesn't report the cluster's size, so this
+// reserves its tallest form: camera, the now-playing pill while audio plays,
+// time, Wi-Fi and battery. 150pt let the pill cover Today on the device. The
+// cover's cluster is taller still (the camera sits above the clock). The five
+// tabs take 275pt, so they still fit the 669pt inner display with room over.
+const STRIP_TOP = 230;
+const STRIP_TOP_COVER = 250;
 // The cover turned sideways: the strip is only ~466pt long and the camera
 // sits at one end of it — the top when the strip is on the left, the bottom
-// when it is on the right. The rail keeps clear of that end.
-const COVER_CAMERA_END = 90;
+// when it is on the right. The rail keeps clear of that end (130 + 275 tabs
+// + 12 fits in 466).
+const COVER_CAMERA_END = 130;
 const COVER_FAR_END = 12;
 
 export default function NavigationRail({
@@ -41,9 +46,10 @@ export default function NavigationRail({
   placement?: "edge" | "strip";
   side?: "left" | "right";
 }) {
-  const { colors, isDark } = useTheme();
-  // Light uses the teal of the old header; Dark its darker teal.
-  const band = isDark ? colors.secondaryContainer : colors.secondary;
+  const { colors } = useTheme();
+  // The theme's own teal (SPEC §11): the bright teal in Dark, and each other
+  // color theme's own color.
+  const band = colors.secondary;
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const pathname = usePathname();

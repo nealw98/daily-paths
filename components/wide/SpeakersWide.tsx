@@ -25,6 +25,8 @@ type Props = {
   onRefresh: () => void;
   downloadedIds: Set<string>;
   selectedSpeaker: Speaker | null;
+  /** The talk loaded in the shared player, if any. */
+  nowPlayingSpeakerId: string | null;
   autoPlay: boolean;
   onSelectSpeaker: (speaker: Speaker, autoPlay: boolean) => void;
   onStop: () => void;
@@ -39,6 +41,7 @@ export function SpeakersWide({
   onRefresh,
   downloadedIds,
   selectedSpeaker,
+  nowPlayingSpeakerId,
   autoPlay,
   onSelectSpeaker,
   onStop,
@@ -64,7 +67,7 @@ export function SpeakersWide({
           onSelectSpeaker={onSelectSpeaker}
           onRefresh={onRefresh}
           downloadedIds={downloadedIds}
-          nowPlayingSpeakerId={player.isLoaded ? selectedSpeaker?.id ?? null : null}
+          nowPlayingSpeakerId={nowPlayingSpeakerId}
           isPlaying={player.isPlaying}
           selectedSpeakerId={selectedSpeaker?.id ?? null}
         />

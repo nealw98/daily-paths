@@ -19,13 +19,22 @@ import type { DailyReading } from "../../types/readings";
 import { getScheduledDayOfYear } from "../../utils/dateUtils";
 import { renderInlineMarkdown } from "../ReadingScreen";
 import { ReadingFeedback } from "../ReadingFeedback";
+import { TextSizeModal } from "../TextSizeModal";
+import { PaneExpandButton } from "../layout/PaneExpandButton";
+import { useExpandedRoute } from "../layout/PaneContext";
 import { BackLink } from "./BackLink";
 
 /**
- * The Reading in the wide layout (docs/widescreen-2.9/02-Reading). Left: the
- * top bar (Back, previous/next day, date, favorite, share), then title,
- * quote and body, which scroll. Right: a fixed column with the Thought for
- * the Day, Today's practice, "Write about this" and the dailypaths.org link.
+ * The Reading in the wide layout.
+ *
+ * - variant "pane" (wide Today's right pane, SPEC §11): one column. The top
+ *   bar has previous/next day and the date, then heart, text size, share and
+ *   expand. Below the reading come the Thought for the Day, Today's practice,
+ *   "Write about this" and the dailypaths.org link.
+ * - variant "screen" (the full-screen route, docs/widescreen-2.9/02-Reading):
+ *   the reading on the left and a fixed column with those four on the right.
+ *   Back (or Collapse, when the pane's Expand opened it) leads the top bar.
+ *
  * app/(tabs)/reading.tsx owns the data and actions and passes them in.
  */
 type Props = {
@@ -40,6 +49,7 @@ type Props = {
   onBookmarkToggle: () => Promise<void>;
   onShare: () => void;
   onWriteAboutThis: () => void;
+  variant?: "pane" | "screen";
 };
 
 const READING_MAX_WIDTH = 600;
@@ -68,7 +78,11 @@ export function ReadingWide({
   onBookmarkToggle,
   onShare,
   onWriteAboutThis,
+  variant = "screen",
 }: Props) {
+  const pane = variant === "pane";
+  const expandedRoute = useExpandedRoute();
+  const [textSizeOpen, setTextSizeOpen] = useState(false);
   const { colors } = useTheme();
   const { typography } = useTypography();
   const insets = useSafeAreaInsets();
@@ -115,109 +129,221 @@ export function ReadingWide({
   ];
   const arrowColor = (enabled: boolean) => (enabled ? colors.onSurfaceVariant : colors.outlineVariant);
 
+  const topBar = (
+    <View style={styles.topBar}>
+      {pane ? null : expandedRoute ? <PaneExpandButton /> : <BackLink />}
+      <View style={[styles.controls, pane && styles.controlsPane]}>
+        <View style={styles.controls}>
+          <Pressable
+            onPress={onPreviousDay}
+            disabled={!canGoPrevious}
+            accessibilityRole="button"
+            accessibilityLabel="Previous day's reading"
+            accessibilityState={{ disabled: !canGoPrevious }}
+            style={styles.arrow}
+          >
+            <Ionicons name="chevron-back" size={22} color={arrowColor(canGoPrevious)} />
+          </Pressable>
+          <Pressable
+            onPress={onOpenDatePicker}
+            accessibilityRole="button"
+            accessibilityLabel={`${dateLabel}. Choose a date`}
+            style={[styles.datePill, { borderColor: colors.outlineVariant, backgroundColor: colors.surfaceContainerLowest }]}
+          >
+            <Text style={[wideType.link, { color: colors.primaryContainer }]}>{dateLabel}</Text>
+          </Pressable>
+          <Pressable
+            onPress={onNextDay}
+            disabled={!canGoNext}
+            accessibilityRole="button"
+            accessibilityLabel="Next day's reading"
+            accessibilityState={{ disabled: !canGoNext }}
+            style={styles.arrow}
+          >
+            <Ionicons name="chevron-forward" size={22} color={arrowColor(canGoNext)} />
+          </Pressable>
+        </View>
+        <View style={styles.controls}>
+          <View style={styles.controlGap} />
+          <Pressable
+            onPress={toggleBookmark}
+            accessibilityRole="button"
+            accessibilityLabel={bookmarked ? "Remove from favorites" : "Add to favorites"}
+            style={circle}
+          >
+            <Ionicons
+              name={bookmarked ? "heart" : "heart-outline"}
+              size={18}
+              color={colors.primaryContainer}
+            />
+          </Pressable>
+          <Pressable
+            onPress={() => setTextSizeOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Text size"
+            style={circle}
+          >
+            <MaterialIcons name="format-size" size={18} color={colors.primaryContainer} />
+          </Pressable>
+          <Pressable onPress={onShare} accessibilityRole="button" accessibilityLabel="Share" style={circle}>
+            <MaterialIcons
+              name={Platform.OS === "ios" ? "ios-share" : "share"}
+              size={18}
+              color={colors.primaryContainer}
+            />
+          </Pressable>
+          {pane ? (
+            <View style={styles.expandGap}>
+              <PaneExpandButton />
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+
+  const article = (
+    <>
+      <Text style={[wideType.bigTitle, styles.title, { color: colors.primaryContainer }]}>
+        {reading.title}
+      </Text>
+
+      {!!quote && (
+        <View style={styles.quote}>
+          <Text style={[styles.quoteGlyph, { color: colors.secondary }]}>{"“"}</Text>
+          <Text style={[bodyText, { fontFamily: fonts.loraItalic, lineHeight: Math.round(typography.body.fontSize * 1.5), color: colors.primary }]}>
+            {renderInlineMarkdown(quote, { fontFamily: fonts.loraRegular })}
+          </Text>
+          {!!reference && (
+            <Text style={[wideType.secondary, styles.reference, { color: colors.onSurfaceVariant }]}>
+              {reference}
+            </Text>
+          )}
+        </View>
+      )}
+
+      <View style={styles.body}>
+        {[...opening, ...reading.body].map((p, i) => (
+          <Text key={i} style={bodyText}>
+            {renderInlineMarkdown(p, italic)}
+          </Text>
+        ))}
+      </View>
+    </>
+  );
+
+  // Kept from the phone Reading: Favorites and the reading's feedback.
+  const extras = (
+    <>
+      <Pressable
+        onPress={onOpenFavorites}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.favorites, pressed && styles.pressed]}
+      >
+        <MaterialCommunityIcons name="heart-multiple" size={20} color={colors.primaryContainer} />
+        <Text style={[wideType.link, { color: colors.primaryContainer }]}>Your favorites</Text>
+      </Pressable>
+      <View style={styles.feedback}>
+        <ReadingFeedback
+          readingId={reading.id}
+          dayOfYear={getScheduledDayOfYear(reading.date)}
+          readingTitle={reading.title}
+          readingDate={reading.date}
+        />
+      </View>
+    </>
+  );
+
+  const asideBlocks = (
+    <>
+      <View style={[styles.thought, { backgroundColor: colors.primaryFixed }]}>
+        <Text style={[wideType.smallCaps, styles.caps, styles.thoughtLabel]}>Thought for the day</Text>
+        <Text style={[wideType.quote, styles.thoughtText]}>{reading.thoughtForDay}</Text>
+      </View>
+
+      {practice.length > 0 && (
+        <View style={[styles.practice, { backgroundColor: colors.surfaceContainerLowest }]}>
+          <View style={[styles.practiceLine, { backgroundColor: colors.primary }]} />
+          <View style={styles.labelRow}>
+            <Ionicons name="checkmark-circle-outline" size={14} color={colors.secondary} />
+            <Text style={[wideType.smallCaps, styles.caps, { color: colors.secondary }]}>Today's practice</Text>
+          </View>
+          {practice.map((p, i) => (
+            <Text key={i} style={[wideType.secondary, styles.practiceText, { color: colors.onSurface }]}>
+              {renderInlineMarkdown(p, { fontStyle: "italic" })}
+            </Text>
+          ))}
+        </View>
+      )}
+
+      <Pressable
+        onPress={onWriteAboutThis}
+        accessibilityRole="button"
+        accessibilityLabel="Write about this. Journal on today's reading"
+        style={({ pressed }) => [
+          styles.writeRow,
+          { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceContainerHighest },
+          pressed && styles.pressed,
+        ]}
+      >
+        <View style={[styles.writeIcon, { backgroundColor: colors.secondary }]}>
+          <MaterialIcons name="edit" size={20} color={colors.onSecondary} />
+        </View>
+        <View style={styles.flex}>
+          <Text style={[wideType.row, { color: colors.onSurface }]}>Write about this</Text>
+          <Text style={[wideType.secondary, { color: colors.onSurfaceVariant }]}>Journal on today's reading</Text>
+        </View>
+        <MaterialIcons name="chevron-right" size={22} color={colors.secondary} />
+      </Pressable>
+
+      <Pressable
+        onPress={() => Linking.openURL(RELATED_URL)}
+        accessibilityRole="link"
+        accessibilityLabel="Discover related readings and articles at dailypaths.org"
+        style={({ pressed }) => [styles.related, { backgroundColor: colors.surfaceContainerHigh }, pressed && styles.pressed]}
+      >
+        <View style={[styles.relatedIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
+          <MaterialIcons name="language" size={20} color={colors.secondary} />
+        </View>
+        <View style={styles.flex}>
+          <Text style={[wideType.row, { color: colors.primaryContainer }]}>Discover related readings and articles</Text>
+          <Text style={[wideType.secondary, { color: colors.onSurfaceVariant }]}>dailypaths.org</Text>
+        </View>
+        <MaterialIcons name="north-east" size={14} color={colors.secondary} />
+      </Pressable>
+    </>
+  );
+
+  const textSizeModal = <TextSizeModal visible={textSizeOpen} onClose={() => setTextSizeOpen(false)} />;
+
+  if (pane) {
+    return (
+      <View style={[styles.paneRoot, { backgroundColor: colors.surface, paddingTop: insets.top + 6 }]}>
+        {topBar}
+        <ScrollView
+          ref={scrollRef}
+          style={styles.flex}
+          contentContainerStyle={[styles.paneContent, { paddingBottom: Math.max(insets.bottom, 24) + 16 }]}
+          showsVerticalScrollIndicator={false}
+        >
+          {article}
+          <View style={styles.paneAside}>{asideBlocks}</View>
+          {extras}
+        </ScrollView>
+        {textSizeModal}
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.root, { backgroundColor: colors.surface, paddingTop: insets.top + 6 }]}>
       {/* Left: the reading */}
       <View style={styles.article}>
-        <View style={styles.topBar}>
-          <BackLink />
-          <View style={styles.controls}>
-            <Pressable
-              onPress={onPreviousDay}
-              disabled={!canGoPrevious}
-              accessibilityRole="button"
-              accessibilityLabel="Previous day's reading"
-              accessibilityState={{ disabled: !canGoPrevious }}
-              style={styles.arrow}
-            >
-              <Ionicons name="chevron-back" size={22} color={arrowColor(canGoPrevious)} />
-            </Pressable>
-            <Pressable
-              onPress={onOpenDatePicker}
-              accessibilityRole="button"
-              accessibilityLabel={`${dateLabel}. Choose a date`}
-              style={[styles.datePill, { borderColor: colors.outlineVariant, backgroundColor: colors.surfaceContainerLowest }]}
-            >
-              <Text style={[wideType.link, { color: colors.primaryContainer }]}>{dateLabel}</Text>
-            </Pressable>
-            <Pressable
-              onPress={onNextDay}
-              disabled={!canGoNext}
-              accessibilityRole="button"
-              accessibilityLabel="Next day's reading"
-              accessibilityState={{ disabled: !canGoNext }}
-              style={styles.arrow}
-            >
-              <Ionicons name="chevron-forward" size={22} color={arrowColor(canGoNext)} />
-            </Pressable>
-            <View style={styles.controlGap} />
-            <Pressable
-              onPress={toggleBookmark}
-              accessibilityRole="button"
-              accessibilityLabel={bookmarked ? "Remove from favorites" : "Add to favorites"}
-              style={circle}
-            >
-              <Ionicons
-                name={bookmarked ? "heart" : "heart-outline"}
-                size={18}
-                color={colors.primaryContainer}
-              />
-            </Pressable>
-            <Pressable onPress={onShare} accessibilityRole="button" accessibilityLabel="Share" style={circle}>
-              <MaterialIcons
-                name={Platform.OS === "ios" ? "ios-share" : "share"}
-                size={18}
-                color={colors.primaryContainer}
-              />
-            </Pressable>
-          </View>
-        </View>
-
+        {topBar}
         <View style={styles.flex}>
           <ScrollView ref={scrollRef} style={styles.flex} contentContainerStyle={styles.articleContent} showsVerticalScrollIndicator={false}>
-            <Text style={[wideType.bigTitle, styles.title, { color: colors.primaryContainer }]}>
-              {reading.title}
-            </Text>
-
-            {!!quote && (
-              <View style={styles.quote}>
-                <Text style={[styles.quoteGlyph, { color: colors.secondary }]}>{"“"}</Text>
-                <Text style={[bodyText, { fontFamily: fonts.loraItalic, lineHeight: Math.round(typography.body.fontSize * 1.5), color: colors.primary }]}>
-                  {renderInlineMarkdown(quote, { fontFamily: fonts.loraRegular })}
-                </Text>
-                {!!reference && (
-                  <Text style={[wideType.secondary, styles.reference, { color: colors.onSurfaceVariant }]}>
-                    {reference}
-                  </Text>
-                )}
-              </View>
-            )}
-
-            <View style={styles.body}>
-              {[...opening, ...reading.body].map((p, i) => (
-                <Text key={i} style={bodyText}>
-                  {renderInlineMarkdown(p, italic)}
-                </Text>
-              ))}
-            </View>
-
-            {/* Kept from the phone Reading: Favorites and the reading's feedback. */}
-            <Pressable
-              onPress={onOpenFavorites}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.favorites, pressed && styles.pressed]}
-            >
-              <MaterialCommunityIcons name="heart-multiple" size={20} color={colors.primaryContainer} />
-              <Text style={[wideType.link, { color: colors.primaryContainer }]}>Your favorites</Text>
-            </Pressable>
-            <View style={styles.feedback}>
-              <ReadingFeedback
-                readingId={reading.id}
-                dayOfYear={getScheduledDayOfYear(reading.date)}
-                readingTitle={reading.title}
-                readingDate={reading.date}
-              />
-            </View>
+            {article}
+            {extras}
           </ScrollView>
           <LinearGradient
             pointerEvents="none"
@@ -234,62 +360,9 @@ export function ReadingWide({
         contentContainerStyle={[styles.asideContent, { paddingBottom: Math.max(insets.bottom, 24) }]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.thought, { backgroundColor: colors.primaryFixed }]}>
-          <Text style={[wideType.smallCaps, styles.caps, styles.thoughtLabel]}>Thought for the day</Text>
-          <Text style={[wideType.quote, styles.thoughtText]}>{reading.thoughtForDay}</Text>
-        </View>
-
-        {practice.length > 0 && (
-          <View style={[styles.practice, { backgroundColor: colors.surfaceContainerLowest }]}>
-            <View style={[styles.practiceLine, { backgroundColor: colors.primary }]} />
-            <View style={styles.labelRow}>
-              <Ionicons name="checkmark-circle-outline" size={14} color={colors.secondary} />
-              <Text style={[wideType.smallCaps, styles.caps, { color: colors.secondary }]}>Today's practice</Text>
-            </View>
-            {practice.map((p, i) => (
-              <Text key={i} style={[wideType.secondary, styles.practiceText, { color: colors.onSurface }]}>
-                {renderInlineMarkdown(p, { fontStyle: "italic" })}
-              </Text>
-            ))}
-          </View>
-        )}
-
-        <Pressable
-          onPress={onWriteAboutThis}
-          accessibilityRole="button"
-          accessibilityLabel="Write about this. Journal on today's reading"
-          style={({ pressed }) => [
-            styles.writeRow,
-            { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceContainerHighest },
-            pressed && styles.pressed,
-          ]}
-        >
-          <View style={[styles.writeIcon, { backgroundColor: colors.secondary }]}>
-            <MaterialIcons name="edit" size={20} color={colors.onSecondary} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={[wideType.row, { color: colors.onSurface }]}>Write about this</Text>
-            <Text style={[wideType.secondary, { color: colors.onSurfaceVariant }]}>Journal on today's reading</Text>
-          </View>
-          <MaterialIcons name="chevron-right" size={22} color={colors.secondary} />
-        </Pressable>
-
-        <Pressable
-          onPress={() => Linking.openURL(RELATED_URL)}
-          accessibilityRole="link"
-          accessibilityLabel="Discover related readings and articles at dailypaths.org"
-          style={({ pressed }) => [styles.related, { backgroundColor: colors.surfaceContainerHigh }, pressed && styles.pressed]}
-        >
-          <View style={[styles.relatedIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
-            <MaterialIcons name="language" size={20} color={colors.secondary} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={[wideType.row, { color: colors.primaryContainer }]}>Discover related readings and articles</Text>
-            <Text style={[wideType.secondary, { color: colors.onSurfaceVariant }]}>dailypaths.org</Text>
-          </View>
-          <MaterialIcons name="north-east" size={14} color={colors.secondary} />
-        </Pressable>
+        {asideBlocks}
       </ScrollView>
+      {textSizeModal}
     </View>
   );
 }
@@ -303,6 +376,12 @@ const styles = StyleSheet.create({
   article: { flex: 1, minWidth: 0, paddingRight: 28 },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   controls: { flexDirection: "row", alignItems: "center", gap: 4 },
+  // In the pane the date sits left and the buttons right.
+  controlsPane: { flex: 1, justifyContent: "space-between" },
+  expandGap: { marginLeft: 8 },
+  paneRoot: { flex: 1, paddingHorizontal: 24 },
+  paneContent: { maxWidth: READING_MAX_WIDTH + 40 },
+  paneAside: { gap: 12, marginTop: 28 },
   arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   datePill: {
     height: 36,

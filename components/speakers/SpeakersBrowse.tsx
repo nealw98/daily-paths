@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
 
-  // Rows match the Today rows (components/wide/TodayWide.tsx).
+  // Rows match the Today rows (app/(tabs)/home.tsx, SPEC §10).
   cardTouchable: {
     marginBottom: 10,
     borderRadius: layout.borderRadiusLarge,

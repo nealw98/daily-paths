@@ -5,8 +5,7 @@ import { useNavigation, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useTheme } from "../../hooks/useTheme";
 import { useSpeakers } from "../../hooks/useSpeakers";
-import { useAudioPlayer } from "../../hooks/useAudioPlayer";
-import { useAnalytics } from "../../utils/analytics";
+import { useSpeakerPlayer } from "../../contexts/SpeakerPlayerContext";
 import { useFeatureTimeTracker } from "../../hooks/useFeatureTimeTracker";
 import { useDownloadedSpeakerIds } from "../../hooks/useSpeakerDownload";
 import { TealHeader } from "../../components/shared/TealHeader";
@@ -29,7 +28,6 @@ export default function SpeakersTab() {
   const router = useRouter();
   const params = useLocalSearchParams<{ speakerId?: string }>();
   const { speakers, loading, error, refresh } = useSpeakers();
-  const { trackSpeakerAudioCompleted } = useAnalytics();
   const { createEntry } = useJournalStorage();
 
   // Entitlement gating happens at app root (Android onboarding flow); by the
@@ -40,8 +38,9 @@ export default function SpeakersTab() {
   // Track which speakers are downloaded (for browse screen badges)
   const { downloadedIds, refresh: refreshDownloads } = useDownloadedSpeakerIds();
 
-  // Audio player lives at the tab level so playback persists across views and tabs
-  const player = useAudioPlayer();
+  // One player for the whole app (contexts/SpeakerPlayerContext), shared with
+  // the wide Today's speaker pane, so playback persists across views and tabs.
+  const { player, nowPlaying, setNowPlaying } = useSpeakerPlayer();
   const wide = useWideLayout();
 
   const [view, setView] = useState<SpeakerView>("browse");
@@ -80,21 +79,11 @@ export default function SpeakersTab() {
     const match = speakers.find((s) => s.id === params.speakerId);
     if (match) {
       setSelectedSpeaker(match);
+      setNowPlaying(match);
       setView("detail");
     }
     router.setParams({ speakerId: undefined });
   }, [params?.speakerId, speakers]);
-
-  // Track speaker audio completion
-  useEffect(() => {
-    if (player.didJustFinish && selectedSpeaker) {
-      trackSpeakerAudioCompleted(
-        selectedSpeaker.id,
-        selectedSpeaker.speaker,
-        player.durationMs,
-      );
-    }
-  }, [player.didJustFinish]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Re-fetch speakers on tab focus if the initial mount-time fetch returned empty.
   // All tabs mount simultaneously on app launch, so the initial fetch can race with
@@ -150,10 +139,11 @@ export default function SpeakersTab() {
   const handleSelectSpeaker = useCallback(
     (speaker: Speaker, shouldAutoPlay: boolean) => {
       setSelectedSpeaker(speaker);
+      setNowPlaying(speaker);
       setAutoPlay(shouldAutoPlay);
       setView("detail");
     },
-    []
+    [setNowPlaying]
   );
 
   const handleBack = useCallback(() => {
@@ -165,10 +155,11 @@ export default function SpeakersTab() {
 
   const handleStop = useCallback(() => {
     player.unload();
+    setNowPlaying(null);
     setSelectedSpeaker(null);
     setView("browse");
     refreshDownloads();
-  }, [player, refreshDownloads]);
+  }, [player, refreshDownloads, setNowPlaying]);
 
   if (journalEntryType) {
     return (
@@ -196,7 +187,9 @@ export default function SpeakersTab() {
         error={error}
         onRefresh={refresh}
         downloadedIds={downloadedIds}
-        selectedSpeaker={selectedSpeaker}
+        // A talk started from Today's speaker pane opens here too.
+        selectedSpeaker={selectedSpeaker ?? (player.isLoaded ? nowPlaying : null)}
+        nowPlayingSpeakerId={player.isLoaded ? nowPlaying?.id ?? null : null}
         autoPlay={autoPlay}
         onSelectSpeaker={handleSelectSpeaker}
         onStop={handleStop}
@@ -243,7 +236,7 @@ export default function SpeakersTab() {
         onSelectSpeaker={handleSelectSpeaker}
         onRefresh={refresh}
         downloadedIds={downloadedIds}
-        nowPlayingSpeakerId={player.isLoaded ? selectedSpeaker?.id ?? null : null}
+        nowPlayingSpeakerId={player.isLoaded ? nowPlaying?.id ?? null : null}
         isPlaying={player.isPlaying}
       />
       <JournalCategoryPicker

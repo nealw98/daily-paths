@@ -48,6 +48,7 @@ import { SubscriberToLifetimeModal } from "../components/SubscriberToLifetimeMod
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { AppDateProvider } from "../contexts/AppDateContext";
 import { ReadingDateProvider } from "../contexts/ReadingDateContext";
+import { SpeakerPlayerProvider } from "../contexts/SpeakerPlayerContext";
 import { useAnalytics } from "../utils/analytics";
 import Constants from "expo-constants";
 import { OnboardingFlow } from "../components/onboarding/OnboardingFlow";
@@ -290,13 +291,15 @@ export default function RootLayout() {
         <AppDateProvider>
           <ReadingDateProvider>
             <SubscriptionProvider>
-              <SubscriptionTree
-                colors={colors}
-                updateReady={updateReady}
-                setUpdateReady={setUpdateReady}
-                restarting={restarting}
-                handleRestart={handleRestart}
-              />
+              <SpeakerPlayerProvider>
+                <SubscriptionTree
+                  colors={colors}
+                  updateReady={updateReady}
+                  setUpdateReady={setUpdateReady}
+                  restarting={restarting}
+                  handleRestart={handleRestart}
+                />
+              </SpeakerPlayerProvider>
             </SubscriptionProvider>
           </ReadingDateProvider>
         </AppDateProvider>

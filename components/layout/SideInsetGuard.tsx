@@ -109,7 +109,7 @@ export default function SideInsetGuard({ children }: { children: React.ReactNode
   // the Duo the time and battery sit on the teal band, so they're always
   // white; elsewhere (iPad) they sit on the page and follow the theme.
   const statusStyle = !railShowing ? undefined : onDuo || isDark ? "light" : "dark";
-  const band = isDark ? colors.secondaryContainer : colors.secondary;
+  const band = colors.secondary;
 
   return (
     <EdgeMarginContext.Provider value={edge}>

@@ -51,6 +51,8 @@ type Props = {
   onDirtyChange?: (dirty: boolean) => void;
   /** Keeps a half-written draft across the wide ↔ phone layout switch. */
   memory?: PaneMemory;
+  /** Shown under the entry, inside the scroll (Today's "Past entries ›"). */
+  footer?: React.ReactNode;
 };
 
 // The one draft slot kept in PaneMemory: the form it belongs to, and its text.
@@ -95,6 +97,7 @@ function EntryPaneInner({
   onDelete,
   onDirtyChange,
   memory,
+  footer,
 }: Props) {
   const { colors } = useTheme();
   const { typography } = useTypography();
@@ -446,6 +449,7 @@ function EntryPaneInner({
       showsVerticalScrollIndicator={false}
     >
       {mode.type === "view" ? renderEntry(mode.entry) : renderForm()}
+      {footer}
     </KeyboardAwareScrollView>
   );
 }

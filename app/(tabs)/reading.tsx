@@ -30,6 +30,7 @@ import * as Notifications from "expo-notifications";
 import { SanctuaryButton } from "../../components/ui/Sanctuary";
 import { useWideLayout } from "../../hooks/useLayoutMode";
 import { ReadingWide } from "../../components/wide/ReadingWide";
+import { usePane } from "../../components/layout/PaneContext";
 
 function addDays(date: Date, amount: number): Date {
   const next = new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -56,6 +57,8 @@ export default function ReadingDetail() {
   const [journalEntryType, setJournalEntryType] = useState<EntryType | null>(null);
   const handledJumpTokenRef = useRef<string | null>(null);
   const wide = useWideLayout();
+  // Set when the wide Today shows this screen in its right pane (SPEC §11).
+  const pane = usePane();
 
   // Journal entry creation
   const { createEntry } = useJournalStorage();
@@ -345,7 +348,7 @@ export default function ReadingDetail() {
         </View>
       </View>
     );
-  } else if (wide) {
+  } else if (wide || pane) {
     content = (
       <ReadingWide
         reading={reading}
@@ -358,7 +361,10 @@ export default function ReadingDetail() {
         isBookmarked={isBookmarked}
         onBookmarkToggle={handleBookmarkToggle}
         onShare={handleShare}
-        onWriteAboutThis={() => router.push("/hub/journal" as never)}
+        onWriteAboutThis={() =>
+          pane?.openTool ? pane.openTool("journal") : router.push("/hub/journal" as never)
+        }
+        variant={pane ? "pane" : "screen"}
       />
     );
   } else {

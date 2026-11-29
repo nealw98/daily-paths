@@ -143,3 +143,66 @@ Show onboarding and the paywall as a centered window, not stretched full width.
 - Onboarding changes (already in the code).
 - The Nov 19 bug fixes already went out as an over-the-air update, so they're in the code.
 - **Age assurance for Texas SB 2420: on hold.** Don't build it during the wide-screen work. Neal will start it separately once the wide-screen build is done, before 2.9 is submitted. Spec: `docs/age-assurance/SPEC.md`.
+
+## 10. Phone change: Today's four journaling buttons
+
+The phone Today screen (`app/(tabs)/home.tsx`, the Daily Tools list) switches to the same row style as the wide Today screen (mock-up 01), so phone and wide layouts match.
+
+| Before (phone today) | After |
+|---|---|
+| Large solid pip with a 38pt filled white icon | **44pt rounded tile** (12pt corners), `colors.secondary` fill, **22pt white outline glyph** centered |
+| Title, 2-line description, then an "Open ›" link | **Title** (Manrope 16/600) and a **one-line description** (Manrope 14, `onSurfaceVariant`, `numberOfLines={1}`) |
+| — | A single **chevron ›** at the right edge in `colors.accent`, vertically centered. No "Open" text |
+
+- **Same for all four:** Journal, Gratitude, Spot Check, Nightly Review. Keep the icons from `JOURNAL_CATEGORIES`, using the outline variants of the Ionicons.
+- **Row card:** keep the existing card (`surfaceContainerLowest`, `mist` border) with 14pt padding and a 14pt gap between the tile and the text.
+- **Tap behavior stays the same:** it opens the entry editor for that type.
+- **Dark mode:** use the theme tokens, not the hex values from the mock-up.
+- Leave the "Daily Tools" heading and the "Open your notebook →" link on the phone as they are. Only the rows change.
+
+## 11. Change (Nov 29): Today works like Sober Dailies, plus the teal rail
+
+This replaces the Today, Reading and journaling-hub parts of sections 4 and 5 for the wide layout. Neal approved it after testing the build on the Duo.
+
+### Today = the phone Today screen on the left, the open item on the right
+- **Left pane (about 380pt):** the **phone Today screen, unchanged**, with the same component, order and cards:
+  - greeting
+  - reflection card
+  - Daily Tools rows (in the new section 10 style)
+  - Prayers card
+  - Featured speaker card
+
+  It scrolls on its own. The only differences from the phone:
+  - no teal header (see "Teal rail" below); the date shows as a small-caps line above the greeting
+  - the item open on the right gets the 1.5pt teal outline
+- **Right pane = a small phone-style screen of its own.** Whatever is tapped on the left opens here, and the left side stays Today the whole time. The rail keeps **Today** selected. Inside the right pane, items can open on top of each other like on the phone, with a "‹ Back" at the top of the pane:
+  - **On launch:** today's Reading. No Back, since this is the pane's home.
+  - **Reflection card:** the Reading, in one column. Below the reading text come Thought for the day, Today's practice, the "Write about this" row (it opens today's Journal entry in this pane, with Back to the Reading) and the dailypaths.org link. Keep the heart, text size and share buttons at the top of the pane, plus an **expand/collapse** button (see below).
+  - **Journal, Gratitude, Spot Check, Nightly Review:** today's entry for that type, dated. **Back → that type's past entries list**, in the same pane. Tapping a past entry opens it there, and Back returns to the list.
+  - **Prayers card:** there is no featured prayer on Today. The card opens the **Prayers page exactly as on the phone**: an accordion list where tapping a prayer expands it in place. No Back needed.
+  - **Featured speaker card:** that talk's player, as on the phone. **Back → the speakers list** in the same pane. Tapping another talk opens its player there.
+- **Expand/collapse the reading (the only place in the app with this).** When the Reading is open in Today's right pane, an expand button at the top of the pane hides the Today list. The reading then fills the screen beside the rail in the **two-column Reading layout already designed (mock-up 02)**. The reading text is on the left and scrolls. On the right is a second column with Thought for the day, Today's practice, "Write about this" and the dailypaths.org link. The two columns **scroll independently**. A full-height hairline divider (`colors.surfaceContainerHighest`, the same line Sober Dailies uses between its panes) separates them, so it's clear they're two separate columns. "Write about this" is **not a button**: it's a row in the same style as Today's Daily Tools rows (section 10), with the Journal icon tile, title, one-line description and chevron. Collapsed, the pane goes back to the single column with those items below the text. The same button becomes collapse, and it brings the Today list back. Remember the choice while the app is open. Don't add expand/collapse anywhere else: the Prayers expand (sections 5, 16–17) has been dropped.
+- **Opening Speakers, Notebook or Prayers from the rail** instead gives the full two-page layouts already approved (list on the left, the open item on the right). Today's pane and the tab layouts are separate. Switching tabs and coming back to Today keeps whatever was open in Today's right pane.
+- Reuse Sober Dailies' Today list/detail code (`~/Projects/rork-sober-dailies`) for the pane mechanics.
+- Notebook, Speakers, Prayers and Settings keep their approved two-pane layouts.
+
+### Teal rail (everywhere the tabs are on the side)
+- The rail (Duo strip rail and iPad edge rail) gets a solid `colors.secondary` background filling the whole strip or column height. Remove the edge rail's hairline.
+- Icons and labels are white at about 78% opacity. The selected tab has an `rgba(255,255,255,0.22)` pill with a white icon and label.
+- Using the theme's own color gives the bright teal in Dark and each other theme's own color.
+- **Status bar:** on the Duo the time, Wi-Fi and battery live in the strip, so use a light (white) status bar style whenever the rail shows, in every theme.
+- **Tabs start below the status area.** The status cluster gets taller in landscape (camera, now-playing pill, time, battery) and currently covers the Today tab. Measure or reserve it so the first tab always clears it, on the cover and on the inner display.
+
+### No teal header when tabs are on the side
+- Wherever `useTabsInRail()` is true, `TealHeader` renders nothing. Screens show their title in the page instead.
+- Today shows the small-caps date line above the greeting.
+- iPhones with the bottom tab bar keep the teal header exactly as now.
+
+### Reading padding bug
+- `components/ReadingScreen.tsx` wraps the screen in a SafeAreaView with `edges={["left","right"]}`. On the Duo this doubles the side strip on top of SideInsetGuard.
+- Change it to `edges={[]}`, and confirm no other screen adds left/right insets.
+
+### Test
+Check the Duo cover, the open Duo upright and sideways, and iPad portrait and landscape, in Light, Dark and one other color theme. Also check:
+- the first tab is never under the status cluster, including with audio playing
+- the time and battery read clearly on the rail
