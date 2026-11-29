@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from "react";
-import { StyleSheet, Alert } from "react-native";
+import { StyleSheet, Alert, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { useNavigation } from "expo-router";
@@ -17,6 +17,8 @@ import { PageTitle } from "../../components/ui/PageTitle";
 import { useWideLayout } from "../../hooks/useLayoutMode";
 import { NotebookWide } from "../../components/wide/NotebookWide";
 import { usePaneMemory } from "../../utils/paneMemory";
+import { usePane } from "../../components/layout/PaneContext";
+import { PaneExpandButton } from "../../components/layout/PaneExpandButton";
 
 type JournalView = "timeline" | "editor" | "detail";
 
@@ -51,6 +53,9 @@ export default function JournalTab() {
   );
 
   const wide = useWideLayout();
+  // Set when the wide Today shows the Notebook in its right pane (SPEC §11):
+  // then it is the phone Notebook (timeline, picker, entry page) in the pane.
+  const pane = usePane();
   // Keeps the wide pane (and a half-written entry) across a rotate or fold.
   const paneMemory = usePaneMemory();
   const [view, setView] = useState<JournalView>("timeline");
@@ -64,6 +69,11 @@ export default function JournalTab() {
   // ─── Track notebook opened on tab focus ─────────────────────────
   const [tabFocused, setTabFocused] = useState(false);
   useEffect(() => {
+    // In Today's pane, the navigator is Today's: count opening the pane instead.
+    if (pane) {
+      trackNotebookOpened();
+      return;
+    }
     const unFocus = navigation.addListener("focus" as any, () => {
       trackNotebookOpened();
       setTabFocused(true);
@@ -72,13 +82,14 @@ export default function JournalTab() {
       setTabFocused(false);
     });
     return () => { unFocus(); unBlur(); };
-  }, [navigation, trackNotebookOpened]);
+  }, [navigation, trackNotebookOpened, pane]);
 
   // Track cumulative time in the notebook tab for rate prompt
   useFeatureTimeTracker("notebook", tabFocused);
 
   // ─── Tab press → always return to "all" timeline ─────────────────
   useEffect(() => {
+    if (pane) return;
     const unsubscribe = navigation.addListener("tabPress" as any, (e: any) => {
       if (viewRef.current === "editor") {
         // Let the editor-level guard handle save/discard + navigation.
@@ -91,7 +102,7 @@ export default function JournalTab() {
       }
     });
     return unsubscribe;
-  }, [navigation]);
+  }, [navigation, pane]);
 
   // ─── Navigation ──────────────────────────────────────────
 
@@ -198,7 +209,7 @@ export default function JournalTab() {
   // ─── Render Current View ─────────────────────────────────
 
   // Wide layout (iPad, open Duo): timeline and entry pane side by side.
-  if (wide) {
+  if (wide && !pane) {
     return (
       <NotebookWide
         subtitle={notebookSubtitle}
@@ -245,7 +256,16 @@ export default function JournalTab() {
       edges={[]}
     >
       <TealHeader />
-      <PageTitle title="Notebook" subtitle={notebookSubtitle} size="lg" />
+      <View style={styles.titleRow}>
+        <View style={styles.flex}>
+          <PageTitle title="Notebook" subtitle={notebookSubtitle} size="lg" />
+        </View>
+        {pane ? (
+          <View style={styles.expand}>
+            <PaneExpandButton />
+          </View>
+        ) : null}
+      </View>
       <JournalTimeline
         entries={entries}
         loading={loading}
@@ -259,6 +279,7 @@ export default function JournalTab() {
         visible={showCategoryPicker}
         onSelect={handleCategorySelected}
         onClose={() => setShowCategoryPicker(false)}
+        inline={!!pane}
       />
     </SafeAreaView>
   );
@@ -268,4 +289,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  flex: { flex: 1 },
+  titleRow: { flexDirection: "row", alignItems: "flex-start" },
+  expand: { paddingTop: 14, paddingRight: 24 },
 });

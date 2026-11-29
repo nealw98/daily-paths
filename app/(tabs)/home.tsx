@@ -43,6 +43,7 @@ import { SpeakerPane } from "../../components/wide/SpeakerPane";
 import { confirmDiscard, forgetKeptDraft } from "../../components/wide/EntryPane";
 import { usePaneMemory } from "../../utils/paneMemory";
 import ReadingDetail from "./reading";
+import NotebookTab from "./journal";
 import { PrayersScreen } from "../../components/prayers/PrayersScreen";
 
 /** What the wide Today's right pane shows (SPEC §11). */
@@ -50,7 +51,8 @@ type TodayPaneItem =
   | { kind: "reading" }
   | { kind: "tool"; type: EntryType }
   | { kind: "prayers" }
-  | { kind: "speaker" };
+  | { kind: "notebook" }
+  | { kind: "speaker"; view: "player" | "list" };
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -289,6 +291,8 @@ export default function HomeTab() {
       router.push({ pathname: "/(tabs)/reading", params: { expanded: "1" } });
     } else if (paneItem.kind === "tool") {
       router.push({ pathname: "/hub/[type]", params: { type: paneItem.type, expanded: "1" } });
+    } else if (paneItem.kind === "notebook") {
+      router.navigate("/(tabs)/journal");
     }
   }, [paneItem, router]);
   const paneControls = useMemo<PaneControls>(
@@ -302,7 +306,12 @@ export default function HomeTab() {
     }),
     [closePane, expandPane, selectPane],
   );
-  const paneKey = paneItem.kind === "tool" ? `tool:${paneItem.type}` : paneItem.kind;
+  const paneKey =
+    paneItem.kind === "tool"
+      ? `tool:${paneItem.type}`
+      : paneItem.kind === "speaker"
+        ? `speaker:${paneItem.view}`
+        : paneItem.kind;
   const isOpen = (kind: TodayPaneItem["kind"], type?: EntryType) =>
     wide && paneItem.kind === kind && (type == null || (paneItem.kind === "tool" && paneItem.type === type));
   const selectedOutline = { borderWidth: 1.5, borderColor: colors.secondary };
@@ -313,7 +322,7 @@ export default function HomeTab() {
   const openPrayers = () => (wide ? selectPane({ kind: "prayers" }) : router.push("/(tabs)/prayers"));
   const openSpeaker = (speaker: NonNullable<typeof featuredSpeaker>) =>
     wide
-      ? selectPane({ kind: "speaker" })
+      ? selectPane({ kind: "speaker", view: "player" })
       : router.push({ pathname: "/(tabs)/speakers", params: { speakerId: speaker.id } });
 
   const todayList = (
@@ -485,7 +494,7 @@ export default function HomeTab() {
         <CollectionLinkRow
           metadata={notebookRowMetadata}
           linkLabel="Open your notebook →"
-          onPress={() => router.push("/(tabs)/journal")}
+          onPress={() => (wide ? selectPane({ kind: "notebook" }) : router.push("/(tabs)/journal"))}
           style={[
             styles.notebookLinkRow,
             { marginTop: sectionRhythm.cardToUtility },
@@ -642,7 +651,9 @@ export default function HomeTab() {
         <CollectionLinkRow
           metadata={speakersNewThisWeekLabel}
           linkLabel="Explore all speakers →"
-          onPress={() => router.push("/(tabs)/speakers")}
+          onPress={() =>
+            wide ? selectPane({ kind: "speaker", view: "list" }) : router.push("/(tabs)/speakers")
+          }
           style={[
             styles.speakersLinkRow,
             { marginTop: sectionRhythm.cardToUtility },
@@ -692,15 +703,16 @@ export default function HomeTab() {
     let detail: React.ReactNode;
     if (paneItem.kind === "tool") {
       detail = <ToolPane key={paneItem.type} entryType={paneItem.type} memory={paneMemory} />;
+    } else if (paneItem.kind === "notebook") {
+      detail = <NotebookTab />;
     } else if (paneItem.kind === "prayers") {
       detail = <PrayersScreen />;
-    } else if (paneItem.kind === "speaker" && featuredSpeaker) {
+    } else if (paneItem.kind === "speaker") {
       detail = (
         <SpeakerPane
-          speaker={featuredSpeaker}
-          onClose={closePane}
+          speaker={paneItem.view === "player" ? featuredSpeaker ?? null : null}
           onExpand={(speaker) =>
-            router.navigate({ pathname: "/(tabs)/speakers", params: { speakerId: speaker.id } })
+            router.navigate({ pathname: "/(tabs)/speakers", params: speaker ? { speakerId: speaker.id } : {} })
           }
         />
       );
