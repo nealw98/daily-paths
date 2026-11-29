@@ -5,6 +5,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../hooks/useTheme";
 import { fonts, typography as staticTypography } from "../../constants/theme";
+import { useTabsInRail } from "../layout/SideInsetGuard";
+import { BackLink } from "../wide/BackLink";
 
 interface TealHeaderProps {
   /** When provided (home screen), renders legacy eyebrow + title layout. */
@@ -30,6 +32,12 @@ interface TealHeaderProps {
  * Shared app header.
  * - Sub-page mode (no title prop): "< Back" (muted) left, centered italic brand.
  * - Home mode (title + eyebrow provided): legacy eyebrow over title layout.
+ *
+ * While the tabs are on the side (the rail: iPhone Duo, iPad) there is no
+ * teal header — the rail's teal band replaces it. Screens show their own
+ * title in the page. What's left is the top spacing the header used to
+ * provide and, on screens with a back action (`onBack`), an in-page
+ * "‹ Back". Phones with the bottom tab bar are unchanged.
  */
 export const TealHeader: React.FC<TealHeaderProps> = ({
   title,
@@ -42,6 +50,15 @@ export const TealHeader: React.FC<TealHeaderProps> = ({
   const { colors } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const tabsInRail = useTabsInRail();
+
+  if (tabsInRail) {
+    return (
+      <View style={[styles.railRow, { paddingTop: insets.top + 8 }]}>
+        {onBack && !hideIcon && !title ? <BackLink onPress={onBack} /> : null}
+      </View>
+    );
+  }
 
   // Legacy home layout — eyebrow over title, no centered brand.
   if (title) {
@@ -128,6 +145,10 @@ export const TealHeader: React.FC<TealHeaderProps> = ({
 };
 
 const styles = StyleSheet.create({
+  // Rail mode: spacing, plus an optional in-page Back.
+  railRow: {
+    paddingHorizontal: 18,
+  },
   // Sub-page (brand-centered) layout
   container: {
     paddingHorizontal: 18,

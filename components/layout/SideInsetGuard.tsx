@@ -32,9 +32,8 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
 import { useTheme } from "../../hooks/useTheme";
-import { isOpenCanvas, isWideLayout } from "../../hooks/useLayoutMode";
+import { isOpenCanvas } from "../../hooks/useLayoutMode";
 import { reassertDisplayOrientationRule } from "../../lib/orientation";
 import NavigationRail, { RAIL_WIDTH } from "../navigation/NavigationRail";
 
@@ -65,6 +64,14 @@ export const useEdgeMargin = () => useContext(EdgeMarginContext);
 
 const MainNavContext = createContext<{ setOn: (on: boolean) => void }>({ setOn: () => {} });
 
+// The status bar style while the rail shows ("light" / "dark"), or
+// undefined on phones, which keep the default over their teal header. The
+// app uses view-controller-based status bar appearance (Info.plist), so the
+// <StatusBar> component is ignored: the root Stack applies this through its
+// `statusBarStyle` screen option (app/_layout.tsx).
+const RailStatusBarContext = createContext<"light" | "dark" | undefined>(undefined);
+export const useRailStatusBarStyle = () => useContext(RailStatusBarContext);
+
 // Mounted while the main app (not onboarding) is showing, to turn on the
 // tab rail and the Duo edge margins.
 export function MainNav() {
@@ -93,9 +100,20 @@ export default function SideInsetGuard({ children }: { children: React.ReactNode
   );
   const showStripRail = navOn && side != null;
   const showEdgeRail = navOn && side == null && isOpenCanvas(width, height);
+  const railShowing = showStripRail || showEdgeRail;
+  // The Duo's status cluster lives in its strip: a side strip, or the top
+  // strip when the inner display is held upright. iPad's top inset is far
+  // smaller than a rail's width.
+  const onDuo = side != null || insets.top >= RAIL_WIDTH;
+  // While the rail shows there is no teal header under the status bar. On
+  // the Duo the time and battery sit on the teal band, so they're always
+  // white; elsewhere (iPad) they sit on the page and follow the theme.
+  const statusStyle = !railShowing ? undefined : onDuo || isDark ? "light" : "dark";
+  const band = isDark ? colors.secondaryContainer : colors.secondary;
 
   return (
     <EdgeMarginContext.Provider value={edge}>
+      <RailStatusBarContext.Provider value={statusStyle}>
       <MainNavContext.Provider value={navCtx}>
         <View
           // The app root re-lays-out whenever the app changes displays
@@ -119,14 +137,12 @@ export default function SideInsetGuard({ children }: { children: React.ReactNode
             {/* The edge rail takes real layout width beside the content. */}
             {showEdgeRail && <NavigationRail placement="edge" />}
           </View>
-          {/* Wide screens have no teal header under the status bar, so its
-              text follows the theme (light text on Dark). Phones are unchanged. */}
-          {navOn && isWideLayout(width, height) ? <StatusBar style={isDark ? "light" : "dark"} /> : null}
           {/* The strip rail sits inside the strip, which content never uses. */}
           {showStripRail && side && (
             <View
               style={[
                 styles.stripRail,
+                { backgroundColor: band },
                 side === "left"
                   ? { left: 0, width: insets.left }
                   : { right: 0, width: insets.right },
@@ -137,6 +153,7 @@ export default function SideInsetGuard({ children }: { children: React.ReactNode
           )}
         </View>
       </MainNavContext.Provider>
+      </RailStatusBarContext.Provider>
     </EdgeMarginContext.Provider>
   );
 }

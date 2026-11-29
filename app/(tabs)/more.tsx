@@ -29,6 +29,7 @@ import { fonts, typography, shadows, wideType } from "../../constants/theme";
 import { useWideLayout } from "../../hooks/useLayoutMode";
 import { TealHeader } from "../../components/shared/TealHeader";
 import { PageTitle } from "../../components/ui/PageTitle";
+import { useTabsInRail } from "../../components/layout/SideInsetGuard";
 import { useSubscription } from "../../hooks/useSubscription";
 import { RateAppModal } from "../../components/RateAppModal";
 
@@ -60,6 +61,8 @@ export default function MoreTab() {
   // Wide layout (iPad, open Duo): one centered column with the same
   // sections, under a plain title (rail tabs have no header bar).
   const wide = useWideLayout();
+  // Tabs on the side: no teal header, so the screen shows its own title.
+  const tabsInRail = useTabsInRail();
   const { settings, setThemeId, setColorScheme, setTextSize } =
     useSettings();
 
@@ -195,6 +198,7 @@ export default function MoreTab() {
       edges={[]}
     >
       {wide ? null : <TealHeader />}
+      {tabsInRail && !wide ? <PageTitle title="Settings" size="lg" /> : null}
 
       <ScrollView
         ref={scrollRef}

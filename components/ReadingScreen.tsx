@@ -14,6 +14,7 @@ import {
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons, MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { fonts, layout, typography as staticTypography } from "../constants/theme";
 import { useTheme } from "../hooks/useTheme";
@@ -418,9 +419,12 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
   }, [reading.id]);
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.surface }]} edges={["left", "right"]}>
+    // No safe-area edges: the root SideInsetGuard already pads the sides
+    // (the Duo's strip); adding them here doubled it.
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.surface }]} edges={[]}>
       <View style={[styles.container, { backgroundColor: colors.surface }]}>
-        <TealHeader />
+        {/* An explicit back so the in-page "‹ Back" shows while the tabs are on the side. */}
+        <TealHeader onBack={() => (router.canGoBack() ? router.back() : router.navigate("/home"))} />
 
         <Animated.View
           style={{ flex: 1, transform: [{ translateX }] }}

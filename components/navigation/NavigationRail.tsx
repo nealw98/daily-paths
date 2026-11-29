@@ -1,15 +1,16 @@
 // The tab rail, for every display that is not a plain phone. Drawn by the
 // root SideInsetGuard (never by a screen), in one of two forms:
-//   · strip — on the iPhone Duo (cover and inner display) it sits inside the
-//     84pt safe strip, under the status cluster, with no fill and no divider,
-//     so it reads as system chrome. It follows the strip's side when the
-//     cover turns.
+//   · strip — on the iPhone Duo (cover and inner display) it fills the 84pt
+//     safe strip, status cluster included. It follows the strip's side when
+//     the cover turns.
 //   · edge — on big canvases with no strip (iPad, the Duo's inner display
-//     held portrait) it is a real 76pt column on the RIGHT edge, with its
-//     divider facing the content.
+//     held portrait) it is a real 76pt column on the RIGHT edge.
+// Both are a solid teal band (the "option G" redesign): white icons and
+// labels at 78%, the selected tab a translucent white pill with full white.
+// The band replaces the teal header, which screens drop while the tabs are
+// on the side (components/shared/TealHeader.tsx).
 // Phones keep the docked bottom tab bar (app/(tabs)/_layout.tsx).
-// Measurements are the ones Hands Off and Sober Dailies shipped; the look
-// (mint pill, Manrope 11/600 labels) is docs/widescreen-2.9/SPEC.md §2–3.
+// Measurements are the ones Hands Off and Sober Dailies shipped.
 // It lives outside <Tabs>, so it navigates with the router and reads the
 // selected tab from the pathname.
 import React from "react";
@@ -40,7 +41,9 @@ export default function NavigationRail({
   placement?: "edge" | "strip";
   side?: "left" | "right";
 }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  // Light uses the teal of the old header; Dark its darker teal.
+  const band = isDark ? colors.secondaryContainer : colors.secondary;
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const pathname = usePathname();
@@ -72,18 +75,13 @@ export default function NavigationRail({
     <View
       style={[
         styles.rail,
-        { paddingTop, paddingBottom },
-        strip
-          ? styles.stripRail
-          : {
-              backgroundColor: colors.surface,
-              borderLeftColor: colors.surfaceContainerHighest,
-            },
+        { paddingTop, paddingBottom, backgroundColor: band },
+        strip && styles.stripRail,
       ]}
     >
       {TAB_ITEMS.map((item) => {
         const active = isTabActive(item, pathname, typeof from === "string" ? from : undefined);
-        const ink = active ? colors.primaryContainer : colors.onSurfaceVariant;
+        const ink = active ? ON_BAND : ON_BAND_MUTED;
         return (
           <Pressable
             key={item.path}
@@ -97,7 +95,7 @@ export default function NavigationRail({
             <View
               style={[
                 styles.iconPill,
-                active && { backgroundColor: colors.secondaryContainer },
+                active && styles.iconPillActive,
               ]}
             >
               {item.renderIcon(ink, 22)}
@@ -115,19 +113,19 @@ export default function NavigationRail({
   );
 }
 
+// White on the teal band, in every theme.
+const ON_BAND = "#FFFFFF";
+const ON_BAND_MUTED = "rgba(255,255,255,0.78)";
+
 const styles = StyleSheet.create({
   rail: {
     width: RAIL_WIDTH,
     gap: 10,
     alignItems: "center",
-    borderLeftWidth: StyleSheet.hairlineWidth,
   },
-  // In the strip it reads as part of the system chrome: no fill (the guard
-  // paints the strip) and no divider.
+  // In the strip it fills the whole strip, status cluster included.
   stripRail: {
     flex: 1,
-    borderLeftWidth: 0,
-    backgroundColor: "transparent",
   },
   item: {
     width: 64,
@@ -145,6 +143,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  iconPillActive: { backgroundColor: "rgba(255,255,255,0.22)" },
   label: {
     fontFamily: fonts.bodyFamilySemiBold,
     fontSize: 11,

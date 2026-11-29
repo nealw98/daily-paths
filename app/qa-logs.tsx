@@ -148,7 +148,8 @@ export default function DeveloperConsoleScreen() {
     : "None found";
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+    // Top and bottom only: the root SideInsetGuard pads the sides (the Duo strip).
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top", "bottom"]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
       <View style={styles.header}>
         <View style={styles.headerText}>

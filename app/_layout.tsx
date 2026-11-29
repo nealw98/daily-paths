@@ -51,7 +51,7 @@ import { ReadingDateProvider } from "../contexts/ReadingDateContext";
 import { useAnalytics } from "../utils/analytics";
 import Constants from "expo-constants";
 import { OnboardingFlow } from "../components/onboarding/OnboardingFlow";
-import SideInsetGuard, { MainNav } from "../components/layout/SideInsetGuard";
+import SideInsetGuard, { MainNav, useRailStatusBarStyle } from "../components/layout/SideInsetGuard";
 import { AgeAssuranceGate } from "../components/AgeAssuranceGate";
 import { watchDisplayOrientationRule } from "../lib/orientation";
 
@@ -383,12 +383,7 @@ function SubscriptionTree({
       {showOnboarding ? (
         <OnboardingFlow />
       ) : showMainStack ? (
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.pearl },
-          }}
-        />
+        <MainStack background={colors.pearl} />
       ) : (
         <View style={styles.androidGatePlaceholder} />
       )}
@@ -502,3 +497,21 @@ const styles = StyleSheet.create({
     backgroundColor: "#F7FAFA",
   },
 });
+
+/**
+ * The main app's root Stack. While the tab rail shows (iPhone Duo, iPad) it
+ * sets the status bar style the rail needs (see SideInsetGuard); phones keep
+ * the default. It sits inside SideInsetGuard, so it can read that context.
+ */
+function MainStack({ background }: { background: string }) {
+  const statusBarStyle = useRailStatusBarStyle();
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: background },
+        ...(statusBarStyle ? { statusBarStyle } : null),
+      }}
+    />
+  );
+}

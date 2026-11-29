@@ -21,6 +21,7 @@ import { useTypography } from "../../hooks/useTypography";
 import { useSettings, getTextSizeMetrics } from "../../hooks/useSettings";
 import { useReading } from "../../hooks/useReading";
 import { useAppDate } from "../../contexts/AppDateContext";
+import { useTabsInRail } from "../../components/layout/SideInsetGuard";
 import { useSpeakers } from "../../hooks/useSpeakers";
 import { usePersonalPrayers } from "../../hooks/usePersonalPrayers";
 import { fonts, layout } from "../../constants/theme";
@@ -105,6 +106,9 @@ export default function HomeTab() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { today } = useAppDate();
+  // Tabs on the side (iPhone Duo, iPad): no teal header, so the date moves
+  // into the page above the greeting.
+  const tabsInRail = useTabsInRail();
   const { reading, loading: readingLoading } = useReading(today);
   const { speakers } = useSpeakers();
   const { prayers } = usePersonalPrayers();
@@ -346,8 +350,36 @@ export default function HomeTab() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        {tabsInRail ? (
+          <View style={styles.railDateRow}>
+            <Text style={[styles.railDate, { color: colors.secondary }]}>
+              {today
+                .toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
+                .toUpperCase()}
+            </Text>
+            {showPreviewControls ? (
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => setDevPaywallFlowVisible(true)}
+                style={[styles.devPaywallButton, { borderColor: colors.outlineVariant }]}
+                accessibilityRole="button"
+                accessibilityLabel="Open paywall for testing"
+              >
+                <Text style={[styles.devPaywallText, { color: colors.onSurfaceVariant }]}>Paywall</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
+
         {/* ── Welcome Greeting ── */}
-        <Text style={[styles.greetingLayout, greetingType, { color: colors.onSurface }]}>
+        <Text
+          style={[
+            styles.greetingLayout,
+            tabsInRail && styles.greetingUnderDate,
+            greetingType,
+            { color: colors.onSurface },
+          ]}
+        >
           {getGreeting()}
         </Text>
 
@@ -681,6 +713,23 @@ const styles = StyleSheet.create({
     marginTop: layout.spacing.lg,
     marginBottom: layout.spacing.lgPlus,
   },
+  // Tabs on the side: the date line above the greeting (Manrope 12/700, teal).
+  railDateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    marginHorizontal: layout.spacing.lgPlus,
+    marginTop: layout.spacing.lg,
+    minHeight: 34,
+  },
+  railDate: {
+    fontFamily: fonts.bodyFamilyBold,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 1,
+  },
+  greetingUnderDate: { marginTop: 4 },
 
   // Hero card
   heroWrapper: {
