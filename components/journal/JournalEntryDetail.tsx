@@ -14,6 +14,7 @@ import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useTheme } from "../../hooks/useTheme";
 import { useTypography } from "../../hooks/useTypography";
+import { CONTENT_MAX_FONT_MULTIPLIER } from "../../constants/fontScaling";
 import { fonts, typography as staticTypography } from "../../constants/theme";
 import type { JournalEntry } from "../../hooks/useJournalStorage";
 import {
@@ -62,8 +63,10 @@ export const JournalEntryDetail: React.FC<JournalEntryDetailProps> = ({
   // point size, so bump the computed size to match the same visual weight.
   const questionFontSize = Math.round((typography.bodySmall.fontSize + 4) * 1.3);
   const questionLineHeight = Math.round(questionFontSize * (22 / 17));
-  const bodyFontSize = typography.bodySmall.fontSize + 1;
-  const bodyLineHeight = typography.bodySmall.lineHeight + 1;
+  // The entry's own text (read back or edited) follows the Text Size
+  // setting (SPEC §12); questions, hints and buttons stay fixed.
+  const bodyFontSize = typography.content.bodySmall.fontSize + 1;
+  const bodyLineHeight = typography.content.bodySmall.lineHeight + 1;
   const auxFontSize = Math.round(typography.bodyLargeFontSize * (15 / 19));
   const auxLineHeight = Math.round(auxFontSize * (20 / 15));
   const [saving, setSaving] = useState(false);
@@ -275,7 +278,10 @@ export const JournalEntryDetail: React.FC<JournalEntryDetailProps> = ({
           </>
         ) : (
           <TouchableOpacity activeOpacity={0.8} onPress={startEditText}>
-            <Text style={[styles.contentText, typography.body, { color: colors.text }]}>
+            <Text
+              maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
+              style={[styles.contentText, typography.content.body, { color: colors.text }]}
+            >
               {entry.content}
             </Text>
           </TouchableOpacity>
@@ -363,6 +369,7 @@ export const JournalEntryDetail: React.FC<JournalEntryDetailProps> = ({
                 style={[styles.gratitudeReadItem, { borderBottomColor: colors.border }]}
               >
                 <Text
+                  maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                   style={[
                     styles.gratitudeReadText,
                     { fontSize: bodyFontSize, lineHeight: bodyLineHeight, color: colors.text },
@@ -452,6 +459,7 @@ export const JournalEntryDetail: React.FC<JournalEntryDetailProps> = ({
                 >
                   {hasAnswer ? (
                     <Text
+                      maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                       style={[
                         styles.guidedResponse,
                         {
@@ -486,12 +494,13 @@ export const JournalEntryDetail: React.FC<JournalEntryDetailProps> = ({
         {/* Fallback: show plain content if no structured_content */}
         {!entry.structured_content && entry.content && (
           <Text
+            maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
             style={[
               styles.contentText,
               {
                 color: colors.text,
-                fontSize: typography.bodyFontSize,
-                lineHeight: typography.bodyLineHeight,
+                fontSize: typography.content.bodyFontSize,
+                lineHeight: typography.content.bodyLineHeight,
               },
             ]}
           >

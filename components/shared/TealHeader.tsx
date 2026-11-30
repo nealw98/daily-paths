@@ -55,7 +55,9 @@ export const TealHeader: React.FC<TealHeaderProps> = ({
   if (tabsInRail) {
     return (
       <View style={[styles.railRow, { paddingTop: insets.top + 8 }]}>
-        {onBack && !hideIcon && !title ? <BackLink onPress={onBack} /> : null}
+        {onBack && !hideIcon && !title ? <BackLink onPress={onBack} /> : <View />}
+        {/* A sub-page's right action (the Reading's aA) stays, on the page. */}
+        {!title && rightAction ? rightAction : null}
       </View>
     );
   }
@@ -148,6 +150,9 @@ const styles = StyleSheet.create({
   // Rail mode: spacing, plus an optional in-page Back.
   railRow: {
     paddingHorizontal: 18,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   // Sub-page (brand-centered) layout
   container: {

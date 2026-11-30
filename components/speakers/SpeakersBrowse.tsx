@@ -68,7 +68,7 @@ export const SpeakersBrowse: React.FC<SpeakersBrowseProps> = ({
 
 
   // Scale factor: medium bodyFontSize (18) is the baseline (1.0)
-  const textMetrics = useMemo(() => getTextSizeMetrics(settings.textSize), [settings.textSize]);
+  const textMetrics = useMemo(() => getTextSizeMetrics("medium"), []);
   const scale = textMetrics.bodyFontSize / 18;
   const { typography: dynamicTypography } = useTypography();
 

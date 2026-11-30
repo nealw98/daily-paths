@@ -18,6 +18,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useNavigation, useRouter } from "expo-router";
 import { useTheme } from "../../hooks/useTheme";
 import { useTypography } from "../../hooks/useTypography";
+import { CONTENT_MAX_FONT_MULTIPLIER } from "../../constants/fontScaling";
 import { fonts, typography as staticTypography } from "../../constants/theme";
 import { useDailyGratitudeQuote } from "../../hooks/useDailyGratitudeQuote";
 import { useDailyJournalQuote } from "../../hooks/useDailyJournalQuote";
@@ -304,8 +305,19 @@ export const JournalEntryEditor: React.FC<JournalEntryEditorProps> = ({
     year: "numeric",
   });
 
-  const journalQuoteFontSize = typography.quoteBox.fontSize;
-  const journalQuoteLineHeight = typography.quoteBox.lineHeight;
+  // What the person writes follows the Text Size setting (SPEC §12); the
+  // prompts, quote, dates and buttons around it stay fixed. 16/21 at the
+  // default size, where content body is 18.
+  const entrySize = Math.round(typography.content.body.fontSize * (16 / 18));
+  const entryText = { fontSize: entrySize, lineHeight: Math.round(entrySize * (21 / 16)) };
+  // The daily quote card on Journal and Gratitude is text people read, so it
+  // follows the setting too (SPEC §12): 20/28 and a 12/16 author line at the
+  // default size, where content quoteBox is 19 and bodySmall 15.
+  const journalQuoteFontSize = Math.round(typography.content.quoteBox.fontSize * (20 / 19));
+  const journalQuoteLineHeight = Math.round(journalQuoteFontSize * (28 / 20));
+  const quoteAuthorSize = Math.round(typography.content.bodySmall.fontSize * (12 / 15));
+  const quoteText = { fontSize: journalQuoteFontSize, lineHeight: journalQuoteLineHeight };
+  const quoteAuthorText = { fontSize: quoteAuthorSize, lineHeight: Math.round(quoteAuthorSize * (16 / 12)) };
   const journalHeroWidth = screenWidth;
   const journalHeroHeight = journalHeroWidth / 3;
   const gratitudeQuoteText =
@@ -431,8 +443,10 @@ export const JournalEntryEditor: React.FC<JournalEntryEditorProps> = ({
                         <View style={[styles.quoteAccent, { backgroundColor: colors.deepTeal }]} />
                         <View style={styles.journalQuoteWrap}>
                           <Text
+                            maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                             style={[
                               styles.journalQuoteText,
+                              quoteText,
                               { color: colors.text },
                             ]}
                           >
@@ -444,8 +458,10 @@ export const JournalEntryEditor: React.FC<JournalEntryEditorProps> = ({
                             ? dailyJournalQuoteData?.author
                             : journalIntroReference) && (
                             <Text
+                              maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                               style={[
                                 styles.journalQuoteReference,
+                                quoteAuthorText,
                                 { color: colors.textSecondary },
                               ]}
                             >
@@ -468,11 +484,7 @@ export const JournalEntryEditor: React.FC<JournalEntryEditorProps> = ({
                       style={[
                         styles.textInput,
                         styles.journalTextInput,
-                        {
-                          color: colors.text,
-                          fontSize: 16,
-                          lineHeight: 21,
-                        },
+                        { color: colors.text, ...entryText },
                       ]}
                       placeholder="What's on your mind..."
                       placeholderTextColor={colors.textSecondary + "99"}
@@ -548,8 +560,8 @@ export const JournalEntryEditor: React.FC<JournalEntryEditorProps> = ({
                         styles.textInput,
                         {
                           color: colors.text,
-                          fontSize: typography.bodyFontSize,
-                          lineHeight: typography.bodyLineHeight,
+                          fontSize: typography.content.bodyFontSize,
+                          lineHeight: typography.content.bodyLineHeight,
                         },
                       ]}
                       placeholder="What's on your mind..."
@@ -595,8 +607,10 @@ export const JournalEntryEditor: React.FC<JournalEntryEditorProps> = ({
                     <View style={[styles.quoteAccent, { backgroundColor: colors.deepTeal }]} />
                     <View style={styles.gratitudeQuoteWrap}>
                       <Text
+                        maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                         style={[
                           styles.gratitudeDailyQuote,
+                          quoteText,
                           { color: colors.text },
                         ]}
                       >
@@ -604,8 +618,10 @@ export const JournalEntryEditor: React.FC<JournalEntryEditorProps> = ({
                       </Text>
                       {!!gratitudeReferenceText && (
                         <Text
+                          maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                           style={[
                             styles.gratitudeDailyReference,
+                            quoteAuthorText,
                             { color: colors.textSecondary },
                           ]}
                         >
@@ -651,7 +667,7 @@ export const JournalEntryEditor: React.FC<JournalEntryEditorProps> = ({
                       <TextInput
                         style={[
                           styles.gratitudeInput,
-                          { color: colors.text, fontSize: 16, lineHeight: 21 },
+                          { color: colors.text, ...entryText },
                         ]}
                         placeholder={index === 0 ? "Something small is fine" : ""}
                         placeholderTextColor={colors.textSecondary + "99"}
@@ -799,8 +815,8 @@ export const JournalEntryEditor: React.FC<JournalEntryEditorProps> = ({
                           styles.spotCheckPromptInput,
                           {
                             color: colors.onSurfaceVariant,
-                            fontSize: typography.bodySmall.fontSize + 1,
-                            lineHeight: typography.bodySmall.lineHeight + 1,
+                            fontSize: typography.content.bodySmall.fontSize + 1,
+                            lineHeight: typography.content.bodySmall.lineHeight + 1,
                             backgroundColor: "#dfe8e4",
                           },
                         ]}

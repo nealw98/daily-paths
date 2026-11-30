@@ -38,8 +38,9 @@ export const ReadingFeedback: React.FC<ReadingFeedbackProps> = ({
   const fadeAnim = React.useRef(new Animated.Value(0)).current;
 
   const typography = useMemo(
-    () => getTextSizeMetrics(settings.textSize),
-    [settings.textSize]
+    // "Was this helpful?" is UI, so it stays at the default size (SPEC §12).
+    () => getTextSizeMetrics("medium"),
+    []
   );
 
   // Sync local rating with hook rating

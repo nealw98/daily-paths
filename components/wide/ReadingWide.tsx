@@ -19,7 +19,8 @@ import type { DailyReading } from "../../types/readings";
 import { getScheduledDayOfYear } from "../../utils/dateUtils";
 import { renderInlineMarkdown } from "../ReadingScreen";
 import { ReadingFeedback } from "../ReadingFeedback";
-import { TextSizeModal } from "../TextSizeModal";
+import { TextSizeButton } from "../TextSizeButton";
+import { CONTENT_MAX_FONT_MULTIPLIER } from "../../constants/fontScaling";
 import { PaneExpandButton } from "../layout/PaneExpandButton";
 import { useExpandedRoute, usePane } from "../layout/PaneContext";
 import { BackLink } from "./BackLink";
@@ -90,7 +91,6 @@ export function ReadingWide({
   const pane = variant === "pane" && !paneExpanded;
   const inPane = variant === "pane";
   const expandedRoute = useExpandedRoute();
-  const [textSizeOpen, setTextSizeOpen] = useState(false);
   const { colors } = useTheme();
   const { typography } = useTypography();
   const insets = useSafeAreaInsets();
@@ -117,12 +117,21 @@ export function ReadingWide({
     [reading.date],
   );
 
+  // The reading's own text follows the Text Size setting (SPEC §12): body,
+  // quote, Thought for the Day and Today's practice. Each keeps its ratio to
+  // the default ("medium") size, where body is 18 and bodyLarge 19.
+  const content = typography.content;
   const bodyText = {
     fontFamily: fonts.loraRegular,
-    fontSize: typography.body.fontSize,
-    lineHeight: Math.round(typography.body.fontSize * 1.6),
+    fontSize: content.body.fontSize,
+    lineHeight: Math.round(content.body.fontSize * 1.6),
     color: colors.onSurface,
   };
+  const smallSize = Math.round(content.body.fontSize * (14 / 18));
+  const referenceText = { fontSize: smallSize, lineHeight: Math.round(smallSize * (20 / 14)) };
+  const practiceText = { fontSize: smallSize, lineHeight: Math.round(smallSize * 1.5) };
+  const thoughtSize = Math.round(content.bodyLargeFontSize * (22 / 19));
+  const thoughtText = { fontSize: thoughtSize, lineHeight: Math.round(thoughtSize * (26 / 22)) };
   const italic = { fontFamily: fonts.loraItalic };
 
   const toggleBookmark = async () => {
@@ -172,21 +181,7 @@ export function ReadingWide({
       </Pressable>
     </View>
   );
-  const textSizeButton = (
-    <Pressable
-      onPress={() => setTextSizeOpen(true)}
-      accessibilityRole="button"
-      accessibilityLabel="Text size"
-      style={circle}
-    >
-      <Text
-        allowFontScaling={false}
-        style={{ fontFamily: fonts.bodyFamilyMedium, fontSize: 15, letterSpacing: 0, color: colors.primaryContainer }}
-      >
-        aA
-      </Text>
-    </Pressable>
-  );
+  const textSizeButton = <TextSizeButton />;
 
   // The two-column layout's bar spans the whole page: the day controls
   // centered on it, text size and Collapse (or Back) at its right.
@@ -236,11 +231,17 @@ export function ReadingWide({
       {!!quote && (
         <View style={styles.quote}>
           <Text style={[styles.quoteGlyph, { color: colors.secondary }]}>{"“"}</Text>
-          <Text style={[bodyText, { fontFamily: fonts.loraItalic, lineHeight: Math.round(typography.body.fontSize * 1.5), color: colors.primary }]}>
+          <Text
+            maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
+            style={[bodyText, { fontFamily: fonts.loraItalic, lineHeight: Math.round(content.body.fontSize * 1.5), color: colors.primary }]}
+          >
             {renderInlineMarkdown(quote, { fontFamily: fonts.loraRegular })}
           </Text>
           {!!reference && (
-            <Text style={[wideType.secondary, styles.reference, { color: colors.onSurfaceVariant }]}>
+            <Text
+              maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
+              style={[wideType.secondary, styles.reference, referenceText, { color: colors.onSurfaceVariant }]}
+            >
               {reference}
             </Text>
           )}
@@ -249,7 +250,7 @@ export function ReadingWide({
 
       <View style={styles.body}>
         {[...opening, ...reading.body].map((p, i) => (
-          <Text key={i} style={bodyText}>
+          <Text key={i} maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER} style={bodyText}>
             {renderInlineMarkdown(p, italic)}
           </Text>
         ))}
@@ -323,7 +324,9 @@ export function ReadingWide({
     <>
       <View style={[styles.thought, { backgroundColor: colors.primaryFixed }]}>
         <Text style={[wideType.smallCaps, styles.caps, styles.thoughtLabel]}>Thought for the day</Text>
-        <Text style={[wideType.quote, styles.thoughtText]}>{reading.thoughtForDay}</Text>
+        <Text maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER} style={[wideType.quote, styles.thoughtText, thoughtText]}>
+          {reading.thoughtForDay}
+        </Text>
       </View>
 
       {practice.length > 0 && (
@@ -334,7 +337,11 @@ export function ReadingWide({
             <Text style={[wideType.smallCaps, styles.caps, { color: colors.secondary }]}>Today's practice</Text>
           </View>
           {practice.map((p, i) => (
-            <Text key={i} style={[wideType.secondary, styles.practiceText, { color: colors.onSurface }]}>
+            <Text
+              key={i}
+              maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
+              style={[wideType.secondary, practiceText, { color: colors.onSurface }]}
+            >
               {renderInlineMarkdown(p, { fontStyle: "italic" })}
             </Text>
           ))}
@@ -360,7 +367,6 @@ export function ReadingWide({
     </>
   );
 
-  const textSizeModal = <TextSizeModal visible={textSizeOpen} onClose={() => setTextSizeOpen(false)} />;
 
   if (pane) {
     return (
@@ -376,7 +382,6 @@ export function ReadingWide({
           <View style={styles.paneAside}>{asideBlocks}</View>
           {extras}
         </ScrollView>
-        {textSizeModal}
       </View>
     );
   }
@@ -416,7 +421,6 @@ export function ReadingWide({
           {asideBlocks}
         </ScrollView>
       </View>
-      {textSizeModal}
     </View>
   );
 }
@@ -510,7 +514,6 @@ const styles = StyleSheet.create({
   },
   practiceLine: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4 },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  practiceText: { lineHeight: 21 },
   related: {
     flexDirection: "row",
     alignItems: "center",

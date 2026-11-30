@@ -161,6 +161,69 @@ export const TextSizeModal: React.FC<TextSizeModalProps> = ({
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
           >
+            {/* Text Size first, then theme: the same order as Settings (SPEC §12). */}
+            <Text style={[styles.sectionLabel, { fontSize: sectionLabelFontSize, color: colors.deepTeal }]}>Text Size</Text>
+            <Text style={[styles.subtitle, { fontSize: bodyFontSize, lineHeight: bodyLineHeight, color: colors.ocean }]}>
+              Adjust how large reading, prayer and journal text appears.
+            </Text>
+
+            <View style={styles.sliderRow}>
+              <TouchableOpacity
+                onPress={handleDecrementTextSize}
+                disabled={settings.textSize === textSizeStops[0]}
+                activeOpacity={0.7}
+              >
+                <Text
+                  style={[
+                    styles.sliderEdgeLabel,
+                    { fontSize: sliderLabelFontSize, color: colors.deepTeal },
+                    settings.textSize === textSizeStops[0] && styles.sliderEdgeLabelDisabled,
+                  ]}
+                >
+                  Smaller
+                </Text>
+              </TouchableOpacity>
+              <View style={styles.sliderTrack}>
+                {textSizeStops.map((size, index) => {
+                  const selectedIndex = textSizeStops.indexOf(settings.textSize);
+                  const isActive = index <= selectedIndex;
+                  const isSelected = size === settings.textSize;
+                  return (
+                    <TouchableOpacity
+                      key={size}
+                      style={styles.sliderStopTouch}
+                      activeOpacity={0.8}
+                      onPress={() => handleTextSizePress(size)}
+                    >
+                      <View
+                        style={[
+                          styles.sliderStop,
+                          { borderColor: colors.border, backgroundColor: colors.pearl },
+                          isActive && { borderColor: colors.seafoam, backgroundColor: colors.seafoam },
+                          isSelected && { borderColor: colors.deepTeal, backgroundColor: colors.deepTeal },
+                        ]}
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              <TouchableOpacity
+                onPress={handleIncrementTextSize}
+                disabled={settings.textSize === textSizeStops[textSizeStops.length - 1]}
+                activeOpacity={0.7}
+              >
+                <Text
+                  style={[
+                    styles.sliderEdgeLabel,
+                    { fontSize: sliderLabelFontSize, color: colors.deepTeal },
+                    settings.textSize === textSizeStops[textSizeStops.length - 1] &&
+                      styles.sliderEdgeLabelDisabled,
+                  ]}
+                >
+                  Larger
+                </Text>
+              </TouchableOpacity>
+            </View>
             {/* Theme section — long-press to reveal extended themes, press to hide */}
             <Pressable
               hitSlop={12}
@@ -169,7 +232,7 @@ export const TextSizeModal: React.FC<TextSizeModalProps> = ({
               delayLongPress={500}
               style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
             >
-              <Text style={[styles.sectionLabel, { fontSize: sectionLabelFontSize, color: colors.deepTeal }]}>Theme</Text>
+              <Text style={[styles.sectionLabel, styles.sectionLabelSpacing, { fontSize: sectionLabelFontSize, color: colors.deepTeal }]}>Theme</Text>
             </Pressable>
 
             {/* Default theme options (always visible) */}
@@ -254,69 +317,6 @@ export const TextSizeModal: React.FC<TextSizeModalProps> = ({
               </>
             )}
 
-            {/* Text Size Section */}
-            <Text style={[styles.sectionLabel, styles.sectionLabelSpacing, { fontSize: sectionLabelFontSize, color: colors.deepTeal }]}>Text Size</Text>
-            <Text style={[styles.subtitle, { fontSize: bodyFontSize, lineHeight: bodyLineHeight, color: colors.ocean }]}>
-              Adjust how large the daily reading appears.
-            </Text>
-
-            <View style={styles.sliderRow}>
-              <TouchableOpacity
-                onPress={handleDecrementTextSize}
-                disabled={settings.textSize === textSizeStops[0]}
-                activeOpacity={0.7}
-              >
-                <Text
-                  style={[
-                    styles.sliderEdgeLabel,
-                    { fontSize: sliderLabelFontSize, color: colors.deepTeal },
-                    settings.textSize === textSizeStops[0] && styles.sliderEdgeLabelDisabled,
-                  ]}
-                >
-                  Smaller
-                </Text>
-              </TouchableOpacity>
-              <View style={styles.sliderTrack}>
-                {textSizeStops.map((size, index) => {
-                  const selectedIndex = textSizeStops.indexOf(settings.textSize);
-                  const isActive = index <= selectedIndex;
-                  const isSelected = size === settings.textSize;
-                  return (
-                    <TouchableOpacity
-                      key={size}
-                      style={styles.sliderStopTouch}
-                      activeOpacity={0.8}
-                      onPress={() => handleTextSizePress(size)}
-                    >
-                      <View
-                        style={[
-                          styles.sliderStop,
-                          { borderColor: colors.border, backgroundColor: colors.pearl },
-                          isActive && { borderColor: colors.seafoam, backgroundColor: colors.seafoam },
-                          isSelected && { borderColor: colors.deepTeal, backgroundColor: colors.deepTeal },
-                        ]}
-                      />
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-              <TouchableOpacity
-                onPress={handleIncrementTextSize}
-                disabled={settings.textSize === textSizeStops[textSizeStops.length - 1]}
-                activeOpacity={0.7}
-              >
-                <Text
-                  style={[
-                    styles.sliderEdgeLabel,
-                    { fontSize: sliderLabelFontSize, color: colors.deepTeal },
-                    settings.textSize === textSizeStops[textSizeStops.length - 1] &&
-                      styles.sliderEdgeLabelDisabled,
-                  ]}
-                >
-                  Larger
-                </Text>
-              </TouchableOpacity>
-            </View>
           </ScrollView>
         </Animated.View>
       </TouchableOpacity>

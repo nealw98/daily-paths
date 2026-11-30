@@ -111,8 +111,13 @@ export default function NavigationRail({
             >
               {item.renderIcon(ink, 22)}
             </View>
+            {/* One line always: at the 1.3 cap "Notebook" no longer fits the
+                strip, so it shrinks to fit instead of wrapping. */}
             <Text
               maxFontSizeMultiplier={1.3}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
               style={[styles.label, { color: ink }]}
             >
               {item.label}

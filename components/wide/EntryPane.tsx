@@ -6,6 +6,7 @@ import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { fonts, layout, wideType } from "../../constants/theme";
 import { useTheme } from "../../hooks/useTheme";
 import { useTypography } from "../../hooks/useTypography";
+import { CONTENT_MAX_FONT_MULTIPLIER } from "../../constants/fontScaling";
 import { useAppDate } from "../../contexts/AppDateContext";
 import type { JournalEntry } from "../../hooks/useJournalStorage";
 import { useDailyGratitudeQuote } from "../../hooks/useDailyGratitudeQuote";
@@ -182,10 +183,17 @@ function EntryPaneInner({
   };
 
   // Entry text follows the Text Size setting.
+  // The daily quote card follows the setting too (SPEC §12): wideType.quote
+  // (22/26) and secondary (14/20) at the default size, where content
+  // quoteBox is 19 and bodySmall 15.
+  const quoteSize = Math.round(typography.content.quoteBox.fontSize * (22 / 19));
+  const quoteText = { fontSize: quoteSize, lineHeight: Math.round(quoteSize * (26 / 22)) };
+  const authorSize = Math.round(typography.content.bodySmall.fontSize * (14 / 15));
+  const authorText = { fontSize: authorSize, lineHeight: Math.round(authorSize * (20 / 14)) };
   const entryText = {
     fontFamily: fonts.loraRegular,
-    fontSize: typography.body.fontSize,
-    lineHeight: Math.round(typography.body.fontSize * 1.45),
+    fontSize: typography.content.body.fontSize,
+    lineHeight: Math.round(typography.content.body.fontSize * 1.45),
     color: colors.onSurface,
   };
   const field = [styles.field, { backgroundColor: colors.surfaceContainerHigh }];
@@ -239,9 +247,17 @@ function EntryPaneInner({
         {!editing && introQuote ? (
           <View style={[card, styles.quoteCard]}>
             <View style={[styles.quoteAccent, { backgroundColor: colors.primary }]} />
-            <Text style={[wideType.quote, styles.center, { color: colors.onSurface }]}>{introQuote.text}</Text>
+            <Text
+              maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
+              style={[wideType.quote, quoteText, styles.center, { color: colors.onSurface }]}
+            >
+              {introQuote.text}
+            </Text>
             {introQuote.author ? (
-              <Text style={[wideType.secondary, styles.center, { color: colors.onSurfaceVariant }]}>
+              <Text
+                maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
+                style={[wideType.secondary, authorText, styles.center, { color: colors.onSurfaceVariant }]}
+              >
                 {introQuote.author}
               </Text>
             ) : null}
@@ -383,7 +399,7 @@ function EntryPaneInner({
               {d.items.filter(Boolean).map((item, i) => (
                 <View key={i} style={[styles.readItem, { backgroundColor: colors.surfaceContainerLow }]}>
                   <Text style={[wideType.secondary, styles.itemNumber, { color: colors.secondary }]}>{i + 1}</Text>
-                  <Text style={[entryText, styles.flex]}>{item}</Text>
+                  <Text maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER} style={[entryText, styles.flex]}>{item}</Text>
                 </View>
               ))}
             </View>
@@ -395,7 +411,7 @@ function EntryPaneInner({
                 .map((p) => p.trim())
                 .filter(Boolean)
                 .map((p, i) => (
-                  <Text key={i} style={entryText}>
+                  <Text key={i} maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER} style={entryText}>
                     {p}
                   </Text>
                 ))}
@@ -408,7 +424,7 @@ function EntryPaneInner({
                 .map((p) => (
                   <View key={p.id} style={styles.question}>
                     <Text style={[wideType.row, { color: colors.onSurface }]}>{p.question}</Text>
-                    <Text style={entryText}>{d.responses[p.id]}</Text>
+                    <Text maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER} style={entryText}>{d.responses[p.id]}</Text>
                   </View>
                 ))}
             </View>

@@ -20,12 +20,15 @@ import { fonts, layout, typography as staticTypography } from "../constants/them
 import { useTheme } from "../hooks/useTheme";
 import { useSettings } from "../hooks/useSettings";
 import { useTypography } from "../hooks/useTypography";
+import { CONTENT_MAX_FONT_MULTIPLIER } from "../constants/fontScaling";
 import { DailyReading } from "../types/readings";
 import { BookmarkToast } from "./BookmarkToast";
 import { ReadingFeedback } from "./ReadingFeedback";
 import { getScheduledDayOfYear } from "../utils/dateUtils";
 import { SanctuaryCard } from "./ui/Sanctuary";
 import { TealHeader } from "./shared/TealHeader";
+import { TextSizeButton } from "./TextSizeButton";
+import { useTabsInRail } from "./layout/SideInsetGuard";
 import { NotificationCoachmark } from "./NotificationCoachmark";
 import { useNotificationCoachmark } from "../hooks/useNotificationCoachmark";
 // Legacy instruction modal import kept for possible future use:
@@ -155,21 +158,20 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
 
   const { settings, setTextSize, setDailyReminderEnabled, setDailyReminderTime, dailyReminderActive } = useSettings();
   const { typography } = useTypography();
+  const tabsInRail = useTabsInRail();
+  // The reading's own text (quote, body, practice, Thought for the Day)
+  // follows the Text Size setting; everything else on the page is fixed.
+  const content = typography.content;
   const coachmark = useNotificationCoachmark({
     enabled: settings.dailyReminderEnabled,
   });
   const pageTitleType = useMemo(() => {
-    // Scale the display-size reading title off the user's body text setting
-    // so it grows/shrinks with "Text size". Medium preset (bodyFontSize: 18)
-    // is the baseline that produces the original 36pt.
+    // The reading title is a heading: it stays fixed when "Text size"
+    // changes (SPEC §12); only the reading text below it scales.
     const baseSize = 36 + (Platform.OS === "android" ? 4 : 0);
     const baseLine = 44 + (Platform.OS === "android" ? 4 : 0);
-    const scale = typography.body.fontSize / 18;
-    return {
-      fontSize: Math.round(baseSize * scale),
-      lineHeight: Math.round(baseLine * scale),
-    };
-  }, [typography.body.fontSize]);
+    return { fontSize: baseSize, lineHeight: baseLine };
+  }, []);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [tempReminderDate, setTempReminderDate] = useState<Date | null>(null);
 
@@ -229,12 +231,12 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
   // Sizing for the application quote and "Thought for the Day" — anchor
   // to the dynamic `bodyLargeFontSize` so the same visual ratios hold at
   // every text-size tier.
-  const quoteFontSize = Math.round(typography.bodyLargeFontSize * (22 / 19));
+  const quoteFontSize = Math.round(content.bodyLargeFontSize * (22 / 19));
   const quoteLineHeight = Math.round(quoteFontSize * (27 / 22));
   // Decorative open-quote glyph scales with quote text size. Ratio (~2.5×)
   // matches the speaker card glyph proportion at the default text size.
   const quoteGlyphSize = Math.round(quoteFontSize * 2.5) + 4;
-  const thoughtFontSize = Math.round(typography.bodyLargeFontSize * (21 / 19));
+  const thoughtFontSize = Math.round(content.bodyLargeFontSize * (21 / 19));
   const thoughtLineHeight = Math.round(thoughtFontSize * (27 / 21));
 
   // Horizontal swipe gesture for previous/next readings.
@@ -435,10 +437,18 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.surface }]} edges={[]}>
       <View style={[styles.container, { backgroundColor: colors.surface }]}>
         {/* An explicit back so the in-page "‹ Back" shows while the tabs are on the side. */}
+        {/* aA (SPEC §12) sits at the right of the top bar in every layout. */}
         {paneAccessory ? (
-          <View style={[styles.paneHeader, { paddingTop: insets.top + 6 }]}>{paneAccessory}</View>
+          <View style={[styles.paneHeader, { paddingTop: insets.top + 6 }]}>
+            <TextSizeButton />
+            <View style={styles.paneHeaderGap} />
+            {paneAccessory}
+          </View>
         ) : (
-          <TealHeader onBack={() => (router.canGoBack() ? router.back() : router.navigate("/home"))} />
+          <TealHeader
+            onBack={() => (router.canGoBack() ? router.back() : router.navigate("/home"))}
+            rightAction={<TextSizeButton variant={tabsInRail ? "page" : "teal"} />}
+          />
         )}
 
         <Animated.View
@@ -547,6 +557,8 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                   contentStyle={styles.applicationQuoteContent}
                 >
                   <View style={styles.applicationQuoteRow}>
+                    {/* The decorative glyph keeps the UI cap so, at large system
+                        sizes, it doesn't take the quote's width. */}
                     <Text
                       style={[
                         styles.applicationQuoteGlyph,
@@ -562,6 +574,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                     </Text>
                     <View style={styles.applicationQuoteColumn}>
                       <Text
+                        maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                         style={[
                           styles.applicationQuoteText,
                           {
@@ -575,11 +588,12 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                       </Text>
                       {!!applicationReference && (
                         <Text
+                          maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                           style={[
                             styles.applicationReference,
                             {
-                              fontSize: typography.bodySmallFontSize,
-                              lineHeight: typography.bodySmallLineHeight,
+                              fontSize: content.bodySmallFontSize,
+                              lineHeight: content.bodySmallLineHeight,
                               color: colors.onSurfaceVariant,
                             },
                           ]}
@@ -595,9 +609,10 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
               {openingParagraphs.map((paragraph, index) => (
                 <Text
                   key={`opening-${index}`}
+                  maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                   style={[
                     styles.bodyText,
-                    { color: colors.onSurface, fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight },
+                    { color: colors.onSurface, fontSize: content.body.fontSize, lineHeight: content.body.lineHeight },
                   ]}
                 >
                   {renderInlineMarkdown(paragraph, styles.inlineItalic)}
@@ -607,9 +622,10 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
               {reading.body.map((paragraph, index) => (
                 <Text
                   key={index}
+                  maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                   style={[
                     styles.bodyText,
-                    { color: colors.onSurface, fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight },
+                    { color: colors.onSurface, fontSize: content.body.fontSize, lineHeight: content.body.lineHeight },
                   ]}
                 >
                   {renderInlineMarkdown(paragraph, styles.inlineItalic)}
@@ -640,11 +656,12 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                         {applicationParagraphs.map((paragraph, index) => (
                           <Text
                             key={`application-${index}`}
+                            maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                             style={[
                               styles.practiceText,
                               {
-                                fontSize: typography.body.fontSize,
-                                lineHeight: typography.quoteBox.lineHeight,
+                                fontSize: content.body.fontSize,
+                                lineHeight: content.quoteBox.lineHeight,
                                 color: colors.onSurfaceVariant,
                               },
                               index === applicationParagraphs.length - 1 ? styles.practiceTextLast : null,
@@ -680,6 +697,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                   Thought for the Day
                 </Text>
                 <Text
+                  maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                   style={[
                     styles.thoughtText,
                     {
@@ -962,6 +980,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     paddingHorizontal: layout.spacing.xl,
   },
+  paneHeaderGap: { width: 8 },
   headerAdd: {
     width: 40,
     height: 40,

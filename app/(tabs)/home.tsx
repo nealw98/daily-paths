@@ -120,7 +120,7 @@ export default function HomeTab() {
   const { colors } = useTheme();
   const { settings } = useSettings();
   const { typography } = useTypography();
-  const textMetrics = useMemo(() => getTextSizeMetrics(settings.textSize), [settings.textSize]);
+  const textMetrics = useMemo(() => getTextSizeMetrics("medium"), []);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { today } = useAppDate();

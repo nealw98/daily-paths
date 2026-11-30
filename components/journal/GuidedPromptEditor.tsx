@@ -34,8 +34,9 @@ export function GuidedPromptEditor({
   // point size, so bump the computed size to match the same visual weight.
   const questionFontSize = Math.round((typography.bodySmall.fontSize + 4) * (23 / 19));
   const questionLineHeight = Math.round(questionFontSize * (22 / 17));
-  const inputFontSize = typography.bodySmall.fontSize + 1;
-  const inputLineHeight = typography.bodySmall.lineHeight + 1;
+  // Answers follow the Text Size setting (SPEC §12); the questions don't.
+  const inputFontSize = typography.content.bodySmall.fontSize + 1;
+  const inputLineHeight = typography.content.bodySmall.lineHeight + 1;
 
   return (
     <View style={styles.container}>

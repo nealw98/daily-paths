@@ -36,6 +36,9 @@ import { PrayersWide, type PrayerKind } from "../wide/PrayersWide";
 import { usePaneMemory } from "../../utils/paneMemory";
 import { usePane } from "../layout/PaneContext";
 import { PaneExpandButton } from "../layout/PaneExpandButton";
+import { CONTENT_MAX_FONT_MULTIPLIER } from "../../constants/fontScaling";
+import { TextSizeButton } from "../TextSizeButton";
+import { useTabsInRail } from "../layout/SideInsetGuard";
 
 const BUILTIN_PRAYER_OVERRIDES_KEY = "@daily_paths_builtin_prayer_overrides_v1";
 const HIDDEN_BUILTIN_PRAYERS_KEY = "@daily_paths_hidden_builtin_prayers_v1";
@@ -48,6 +51,7 @@ type BuiltInPrayerOverride = {
 export const PrayersScreen: React.FC = () => {
   const { colors } = useTheme();
   const { typography } = useTypography();
+  const tabsInRail = useTabsInRail();
   const { trackPrayerViewed } = useAnalytics();
   const { prayers: personalPrayers, addPrayer, updatePrayer, deletePrayer } = usePersonalPrayers();
   const { createEntry } = useJournalStorage();
@@ -80,8 +84,11 @@ export const PrayersScreen: React.FC = () => {
     if (prayerId) setExpandedPrayer(prayerId);
   }, [prayerId]);
 
-  // Sizing for Edit/Delete/Cancel/Save labels — scales with the global
-  // text-size setting instead of the old static 14/18.
+  // Prayer text (reading or writing it) follows the Text Size setting
+  // (SPEC §12); titles, previews and the action labels below stay fixed.
+  const content = typography.content;
+
+  // Sizing for Edit/Delete/Cancel/Save labels.
   const actionTextStyle = useMemo(
     () => ({
       fontSize: typography.bodySmallFontSize,
@@ -207,10 +214,11 @@ export const PrayersScreen: React.FC = () => {
             {prayer.text.split("\n\n").map((stanza, i) => (
               <Text
                 key={i}
+                maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                 style={[
                   styles.prayerText,
-                  i > 0 && { marginTop: Math.round(typography.bodySmall.fontSize * 0.85) },
-                  { color: colors.onSurfaceVariant, fontSize: typography.bodySmall.fontSize + 1, lineHeight: typography.bodySmall.lineHeight + 1 },
+                  i > 0 && { marginTop: Math.round(content.bodySmall.fontSize * 0.85) },
+                  { color: colors.onSurfaceVariant, fontSize: content.bodySmall.fontSize + 1, lineHeight: content.bodySmall.lineHeight + 1 },
                 ]}
               >
                 {renderPrayerText(stanza, boldPhrases)}
@@ -232,7 +240,7 @@ export const PrayersScreen: React.FC = () => {
             </FieldShell>
             <FieldShell style={styles.inputShell}>
               <TextInput
-                style={[styles.bodyInput, { color: colors.text, fontSize: typography.bodySmallFontSize, lineHeight: Math.round(typography.bodySmallFontSize * 1.625) }]}
+                style={[styles.bodyInput, { color: colors.text, fontSize: content.bodySmallFontSize, lineHeight: Math.round(content.bodySmallFontSize * 1.625) }]}
                 value={editText}
                 onChangeText={setEditText}
                 placeholder="Prayer text"
@@ -460,10 +468,11 @@ export const PrayersScreen: React.FC = () => {
             {prayer.text.split("\n\n").map((stanza, i) => (
               <Text
                 key={i}
+                maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                 style={[
                   styles.prayerText,
-                  i > 0 && { marginTop: Math.round(typography.bodySmall.fontSize * 0.85) },
-                  { color: colors.onSurfaceVariant, fontSize: typography.bodySmall.fontSize + 1, lineHeight: typography.bodySmall.lineHeight + 1 },
+                  i > 0 && { marginTop: Math.round(content.bodySmall.fontSize * 0.85) },
+                  { color: colors.onSurfaceVariant, fontSize: content.bodySmall.fontSize + 1, lineHeight: content.bodySmall.lineHeight + 1 },
                 ]}
               >
                 {stanza}
@@ -485,7 +494,7 @@ export const PrayersScreen: React.FC = () => {
             </FieldShell>
             <FieldShell style={styles.inputShell}>
               <TextInput
-                style={[styles.bodyInput, { color: colors.text, fontSize: typography.bodySmallFontSize, lineHeight: Math.round(typography.bodySmallFontSize * 1.625) }]}
+                style={[styles.bodyInput, { color: colors.text, fontSize: content.bodySmallFontSize, lineHeight: Math.round(content.bodySmallFontSize * 1.625) }]}
                 value={editText}
                 onChangeText={setEditText}
                 placeholder="Prayer text"
@@ -613,10 +622,12 @@ export const PrayersScreen: React.FC = () => {
       {/* Teal Gradient Header; in Today's pane, just its Expand. */}
       {pane ? (
         <View style={[styles.paneHeader, { paddingTop: insets.top + 6 }]}>
+          <TextSizeButton />
+          <View style={styles.paneHeaderGap} />
           <PaneExpandButton />
         </View>
       ) : (
-        <TealHeader />
+        <TealHeader rightAction={<TextSizeButton variant={tabsInRail ? "page" : "teal"} />} />
       )}
       <PageTitle title="Prayers" subtitle="Essential prayers for your daily program" size="lg" />
 
@@ -692,7 +703,7 @@ export const PrayersScreen: React.FC = () => {
               </FieldShell>
               <FieldShell style={styles.inputShell}>
                 <TextInput
-                  style={[styles.bodyInput, { color: colors.text, fontSize: typography.bodySmallFontSize, lineHeight: Math.round(typography.bodySmallFontSize * 1.625) }]}
+                  style={[styles.bodyInput, { color: colors.text, fontSize: content.bodySmallFontSize, lineHeight: Math.round(content.bodySmallFontSize * 1.625) }]}
                   value={newText}
                   onChangeText={setNewText}
                   placeholder="Prayer text"
@@ -757,6 +768,7 @@ export const PrayersScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   paneHeader: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: 20 },
+  paneHeaderGap: { width: 8 },
   container: {
     flex: 1,
   },

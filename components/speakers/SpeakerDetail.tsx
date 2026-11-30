@@ -75,7 +75,7 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
   const [trackWidth, setTrackWidth] = useState(0);
 
   // Scale factor: medium bodyFontSize (18) is the baseline (1.0)
-  const textMetrics = useMemo(() => getTextSizeMetrics(settings.textSize), [settings.textSize]);
+  const textMetrics = useMemo(() => getTextSizeMetrics("medium"), []);
   const scale = textMetrics.bodyFontSize / 18;
   const loadedSpeakerIdRef = useRef<string | null>(null);
 

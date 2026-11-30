@@ -19,6 +19,8 @@ import { PaneExpandButton } from "../layout/PaneExpandButton";
 import { useTypography } from "../../hooks/useTypography";
 import type { Prayer } from "../../constants/prayers";
 import { useRememberedState, type PaneMemory } from "../../utils/paneMemory";
+import { CONTENT_MAX_FONT_MULTIPLIER } from "../../constants/fontScaling";
+import { TextSizeButton } from "../TextSizeButton";
 
 /**
  * Prayers in the wide layout (docs/widescreen-2.9/13–15). Left: "Write your
@@ -130,7 +132,8 @@ export function PrayersWide({
     setMode({ type: "view" });
   };
 
-  const prayerSize = typography.body.fontSize;
+  // Prayer text, read or written, follows the Text Size setting (SPEC §12).
+  const prayerSize = typography.content.body.fontSize;
   // Today's prayer opens first but carries no label (Neal, Nov 24).
   const label = (item: Item) => (item.kind === "personal" ? "Your prayer" : null);
 
@@ -152,6 +155,8 @@ export function PrayersWide({
         <Text style={[wideType.paneTitle, styles.paneTitle, { color: colors.onSurface }]}>{item.title}</Text>
       </View>
       <View style={styles.headerButtons}>
+        {/* aA (SPEC §12): prayer text follows the Text Size setting. */}
+        <TextSizeButton style={iconButton} />
         <Pressable onPress={() => onShare(item)} accessibilityRole="button" accessibilityLabel="Share" style={iconButton}>
           <MaterialIcons name={Platform.OS === "ios" ? "ios-share" : "share"} size={17} color={colors.primary} />
         </Pressable>
@@ -301,6 +306,7 @@ export function PrayersWide({
                 {paragraphs(selected.text).map((p, i) => (
                   <Text
                     key={i}
+                    maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                     style={{
                       fontFamily: fonts.loraRegular,
                       fontSize: prayerSize,
