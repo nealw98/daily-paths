@@ -14,6 +14,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { MaterialIcons } from "@expo/vector-icons";
 import { fonts, layout, wideType } from "../../constants/theme";
 import { useTheme } from "../../hooks/useTheme";
+import { usePane } from "../layout/PaneContext";
+import { PaneExpandButton } from "../layout/PaneExpandButton";
 import { useTypography } from "../../hooks/useTypography";
 import type { Prayer } from "../../constants/prayers";
 import { useRememberedState, type PaneMemory } from "../../utils/paneMemory";
@@ -68,6 +70,8 @@ export function PrayersWide({
   const { colors } = useTheme();
   const { typography } = useTypography();
   const insets = useSafeAreaInsets();
+  // Expanded from Today's Prayers pane: Collapse, top right of the page.
+  const pane = usePane();
 
   const items: Item[] = useMemo(
     () => [
@@ -322,11 +326,17 @@ export function PrayersWide({
         ) : null}
       </View>
       </View>
+      {pane ? (
+        <View style={[styles.collapse, { top: insets.top + 6 }]}>
+          <PaneExpandButton />
+        </View>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  collapse: { position: "absolute", right: 16 },
   flex: { flex: 1 },
   row: { flexDirection: "row", gap: 24 },
   root: { flex: 1, paddingLeft: 18, paddingRight: 20, paddingBottom: 18 },

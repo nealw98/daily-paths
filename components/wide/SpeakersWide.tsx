@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { layout, wideType } from "../../constants/theme";
 import { useTheme } from "../../hooks/useTheme";
+import { usePane } from "../layout/PaneContext";
+import { PaneExpandButton } from "../layout/PaneExpandButton";
 import { useFeaturedSpeaker } from "../../hooks/useFeaturedSpeaker";
 import type { AudioPlayer } from "../../hooks/useAudioPlayer";
 import type { Speaker } from "../../types/speakers";
@@ -50,6 +52,8 @@ export function SpeakersWide({
 }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  // Expanded from Today's speaker pane: Collapse, top right of the page.
+  const pane = usePane();
   const featured = useFeaturedSpeaker(speakers);
 
   return (
@@ -116,11 +120,17 @@ export function SpeakersWide({
           </View>
         )}
       </View>
+      {pane ? (
+        <View style={[styles.collapse, { top: insets.top + 6 }]}>
+          <PaneExpandButton />
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  collapse: { position: "absolute", right: 16 },
   root: { flex: 1, flexDirection: "row", paddingLeft: 10 },
   // Fixed proportions (flexBasis 0) so content never shifts the split.
   left: { flexGrow: 0.86, flexBasis: 0, minWidth: 0 },

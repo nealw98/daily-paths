@@ -44,8 +44,11 @@ import { confirmDiscard, forgetKeptDraft } from "../../components/wide/EntryPane
 import { usePaneMemory } from "../../utils/paneMemory";
 import ReadingDetail from "./reading";
 import NotebookTab from "./journal";
+import SpeakersTab from "./speakers";
 import { PrayersScreen } from "../../components/prayers/PrayersScreen";
 
+/** Pane items whose Expand opens their wide layout in place. */
+type ExpandableKind = "reading" | "prayers" | "speaker";
 /** What the wide Today's right pane shows (SPEC §11). */
 type TodayPaneItem =
   | { kind: "reading" }
@@ -286,12 +289,17 @@ export default function HomeTab() {
     paneDirty.current = false;
     setPaneItem({ kind: "reading" });
   }, []);
-  // The Reading's expand hides the Today list (two columns beside the rail);
-  // the same button collapses. Remembered while the app is open.
-  const [readingExpanded, setReadingExpanded] = useState(false);
+  // Expand on the Reading, Prayers or Speakers hides the Today list and shows
+  // that screen's two-column wide layout beside the rail; the same button
+  // collapses. Remembered per item while the app is open.
+  const [expandedKinds, setExpandedKinds] = useState<Partial<Record<ExpandableKind, boolean>>>({});
+  const expandable = (kind: TodayPaneItem["kind"]): kind is ExpandableKind =>
+    kind === "reading" || kind === "prayers" || kind === "speaker";
+  const paneExpanded = expandable(paneItem.kind) && !!expandedKinds[paneItem.kind];
   const expandPane = useCallback(() => {
-    if (paneItem.kind === "reading") {
-      setReadingExpanded((v) => !v);
+    const kind = paneItem.kind;
+    if (kind === "reading" || kind === "prayers" || kind === "speaker") {
+      setExpandedKinds((e) => ({ ...e, [kind]: !e[kind] }));
     } else if (paneItem.kind === "tool") {
       router.push({ pathname: "/hub/[type]", params: { type: paneItem.type, expanded: "1" } });
     } else if (paneItem.kind === "notebook") {
@@ -302,7 +310,7 @@ export default function HomeTab() {
     () => ({
       close: closePane,
       expand: expandPane,
-      expanded: paneItem.kind === "reading" && readingExpanded,
+      expanded: paneExpanded,
       // "Write about this": today's Journal, with ‹ Back to the Reading.
       openTool: (type) => selectPane({ kind: "tool", type, fromReading: paneItem.kind === "reading" }),
       back: paneItem.kind === "tool" && paneItem.fromReading ? closePane : undefined,
@@ -310,7 +318,7 @@ export default function HomeTab() {
         paneDirty.current = dirty;
       },
     }),
-    [closePane, expandPane, selectPane, paneItem, readingExpanded],
+    [closePane, expandPane, selectPane, paneItem, paneExpanded],
   );
   const paneKey =
     paneItem.kind === "tool"
@@ -712,21 +720,23 @@ export default function HomeTab() {
     } else if (paneItem.kind === "notebook") {
       detail = <NotebookTab />;
     } else if (paneItem.kind === "prayers") {
+      // Expanded, it shows its two-column wide layout (pane.expanded).
       detail = <PrayersScreen />;
     } else if (paneItem.kind === "speaker") {
-      detail = (
+      // Expanded: the Speakers tab's list and player, side by side.
+      detail = paneExpanded ? (
+        <SpeakersTab />
+      ) : (
         <SpeakerPane
           speaker={paneItem.view === "player" ? featuredSpeaker ?? null : null}
-          onExpand={(speaker) =>
-            router.navigate({ pathname: "/(tabs)/speakers", params: speaker ? { speakerId: speaker.id } : {} })
-          }
+          onExpand={expandPane}
         />
       );
     } else {
       detail = <ReadingDetail />;
     }
-    // Reading expanded: no Today list, the Reading fills the space beside the rail.
-    if (paneItem.kind === "reading" && readingExpanded) {
+    // Expanded: no Today list, the item fills the space beside the rail.
+    if (paneExpanded) {
       return (
         <View style={[styles.safe, { backgroundColor: colors.surface }]}>
           <PaneProvider key={paneKey} value={paneControls}>

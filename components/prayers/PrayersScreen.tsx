@@ -11,7 +11,7 @@ import {
   Share,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons, MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -35,6 +35,7 @@ import { getPrayerForDate } from "../../utils/prayerOfTheDay";
 import { PrayersWide, type PrayerKind } from "../wide/PrayersWide";
 import { usePaneMemory } from "../../utils/paneMemory";
 import { usePane } from "../layout/PaneContext";
+import { PaneExpandButton } from "../layout/PaneExpandButton";
 
 const BUILTIN_PRAYER_OVERRIDES_KEY = "@daily_paths_builtin_prayer_overrides_v1";
 const HIDDEN_BUILTIN_PRAYERS_KEY = "@daily_paths_hidden_builtin_prayers_v1";
@@ -71,6 +72,7 @@ export const PrayersScreen: React.FC = () => {
   // Set when the wide Today shows Prayers in its right pane (SPEC §11):
   // then it is the phone Prayers page (accordion list), not the two panes.
   const pane = usePane();
+  const insets = useSafeAreaInsets();
 
   // Opened from Today's prayer card with ?prayerId=… : open that prayer.
   const { prayerId } = useLocalSearchParams<{ prayerId?: string }>();
@@ -554,7 +556,9 @@ export const PrayersScreen: React.FC = () => {
     );
   };
 
-  if (wide && !pane && !journalEntryType) {
+  // Wide: the two-column layout, on the Prayers tab or expanded from Today's
+  // pane. Unexpanded in Today's pane: the phone page, with Expand.
+  if (wide && (!pane || pane.expanded) && !journalEntryType) {
     // Saves an edit from the wide layout's form (the phone uses the inline
     // editor's state and handleSaveEdit).
     const saveWideEdit = async (kind: PrayerKind, id: string, title: string, text: string) => {
@@ -606,8 +610,14 @@ export const PrayersScreen: React.FC = () => {
       style={[styles.container, { backgroundColor: colors.surface }]}
       edges={[]}
     >
-      {/* Teal Gradient Header */}
-      <TealHeader />
+      {/* Teal Gradient Header; in Today's pane, just its Expand. */}
+      {pane ? (
+        <View style={[styles.paneHeader, { paddingTop: insets.top + 6 }]}>
+          <PaneExpandButton />
+        </View>
+      ) : (
+        <TealHeader />
+      )}
       <PageTitle title="Prayers" subtitle="Essential prayers for your daily program" size="lg" />
 
       <KeyboardAvoidingView
@@ -746,6 +756,7 @@ export const PrayersScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  paneHeader: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: 20 },
   container: {
     flex: 1,
   },
