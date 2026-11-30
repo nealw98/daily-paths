@@ -34,6 +34,7 @@ import { EntryTypeIcon } from "../../utils/entryTypeIcon";
 import { Seedling } from "../../components/icons";
 import { FieldShell, SanctuaryButton, SanctuaryCard } from "../ui/Sanctuary";
 import { TealHeader } from "../shared/TealHeader";
+import { useTabsInRail } from "../layout/SideInsetGuard";
 import { PageTitle } from "../ui/PageTitle";
 import { useAppDate } from "../../contexts/AppDateContext";
 
@@ -250,6 +251,7 @@ export const JournalEntryEditor: React.FC<JournalEntryEditorProps> = ({
     [hasContent, saveEntry]
   );
 
+  const tabsInRail = useTabsInRail();
   const handleCancel = () => {
     confirmExit(onCancel);
   };
@@ -378,7 +380,10 @@ export const JournalEntryEditor: React.FC<JournalEntryEditorProps> = ({
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={0}
       >
-        <TealHeader onBack={handleCancel} />
+        {/* With the tabs in the side rail (Duo, iPad) there's no ‹ Back: the
+            tabs leave the entry, Today included, through the same save /
+            discard check (the tabPress listener above). */}
+        <TealHeader onBack={tabsInRail ? undefined : handleCancel} />
 
         {entryType !== "journal" &&
         entryType !== "gratitude" &&

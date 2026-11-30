@@ -1,4 +1,5 @@
 import { Tabs } from "expo-router";
+import { setTabNavigator } from "../../components/navigation/tabNavBridge";
 import { Platform, Text, View } from "react-native";
 import { useCallback, useMemo } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -82,7 +83,16 @@ export default function TabLayout() {
   return (
     <SpeakersProvider>
     <Tabs
-      tabBar={tabsInRail ? () => null : undefined}
+      // While the rail shows there's no tab bar; the rail presses tabs through
+      // this navigator (components/navigation/tabNavBridge.ts).
+      tabBar={
+        tabsInRail
+          ? ({ emitter, state }) => {
+              setTabNavigator(emitter as never, state);
+              return null;
+            }
+          : undefined
+      }
       screenOptions={{
         headerShown: false,
         tabBarStyle: {

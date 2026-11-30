@@ -21,6 +21,7 @@ import { fonts } from "../../constants/theme";
 import { useTheme } from "../../hooks/useTheme";
 import { MEDIUM_MIN_WIDTH } from "../../hooks/useLayoutMode";
 import { TAB_ITEMS, isTabActive } from "./tabItems";
+import { emitTabPress } from "./tabNavBridge";
 
 export const RAIL_WIDTH = 76;
 
@@ -74,8 +75,12 @@ export default function NavigationRail({
       : COVER_CAMERA_END
     : Math.max(insets.bottom, 16);
 
-  // `navigate` jumps to the existing tab instead of pushing a duplicate.
-  const go = (path: string) => router.navigate(path as never);
+  // Like the bottom tab bar: tell the tab's screens it was pressed (a journal
+  // entry can stop to ask about unsaved text, then leave itself), then
+  // `navigate`, which jumps to the existing tab instead of pushing a duplicate.
+  const go = (path: string) => {
+    if (emitTabPress(path.replace(/^\//, ""))) router.navigate(path as never);
+  };
 
   return (
     <View
