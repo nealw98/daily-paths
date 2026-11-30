@@ -160,50 +160,196 @@ The phone Today screen (`app/(tabs)/home.tsx`, the Daily Tools list) switches to
 - **Dark mode:** use the theme tokens, not the hex values from the mock-up.
 - Leave the "Daily Tools" heading and the "Open your notebook →" link on the phone as they are. Only the rows change.
 
-## 11. Change (Nov 29): Today works like Sober Dailies, plus the teal rail
+## 11. Wide Today, Reading, rail and panes: as built (updated Nov 30)
 
-This replaces the Today, Reading and journaling-hub parts of sections 4 and 5 for the wide layout. Neal approved it after testing the build on the Duo.
+This replaces the Today, Reading and journaling-hub parts of sections 4 and 5 for the wide layout. It describes the app as built through commit bda4a17. Where an older section disagrees, this section wins.
 
-### Today = the phone Today screen on the left, the open item on the right
-- **Left pane (about 380pt):** the **phone Today screen, unchanged**, with the same component, order and cards:
+### Today = the phone Today on the left, the tapped item on the right
+- **Left pane (about 380pt):** the phone Today screen, scrolling on its own:
   - greeting
   - reflection card
-  - Daily Tools rows (in the new section 10 style)
+  - Daily Tools rows (section 10 style)
+  - "Open your notebook →"
   - Prayers card
   - Featured speaker card
 
-  It scrolls on its own. The only differences from the phone:
-  - no teal header (see "Teal rail" below); the date shows as a small-caps line above the greeting
-  - the item open on the right is marked as currently built
-- **Right pane = a small phone-style screen of its own.** Whatever is tapped on the left opens here, and the left side stays Today the whole time. The rail keeps **Today** selected. Inside the right pane, items can open on top of each other like on the phone, with a "‹ Back" at the top of the pane:
-  - **On launch:** today's Reading. No Back, since this is the pane's home.
-  - **Reflection card:** the Reading, in one column. Below the reading text come Thought for the day, Today's practice, the "Write about this" row (it opens today's Journal entry in this pane, with Back to the Reading) and the dailypaths.org link. Keep the heart, text size and share buttons at the top of the pane, plus an **expand/collapse** button (see below).
-  - **Journal, Gratitude, Spot Check, Nightly Review:** today's entry for that type, **as currently built**. **Back → that type's past entries list**, in the same pane. Tapping a past entry opens it there, and Back returns to the list.
-  - **Prayers card:** there is no featured prayer on Today. The card opens the **Prayers page exactly as on the phone**: an accordion list where tapping a prayer expands it in place. No Back needed.
-  - **Featured speaker card:** that talk's player, as on the phone. **Back → the speakers list** in the same pane. Tapping another talk opens its player there.
-- **Expand/collapse the reading.** When the Reading is open in Today's right pane, an expand button at the top of the pane hides the Today list. The reading then fills the screen beside the rail in the **two-column Reading layout already designed (mock-up 02)**. The reading text is on the left and scrolls. On the right is a second column with Thought for the day, Today's practice, "Write about this" and the dailypaths.org link. The two columns **scroll independently**. A full-height hairline divider (`colors.surfaceContainerHighest`, the same line Sober Dailies uses between its panes) separates them, so it's clear they're two separate columns. "Write about this" is **not a button**: it's a row in the same style as Today's Daily Tools rows (section 10), with the Journal icon tile, title, one-line description and chevron. Collapsed, the pane goes back to the single column with those items below the text. The same button becomes collapse, and it brings the Today list back. Remember the choice while the app is open. Leave the journaling tools' expand as currently built (see below). The Prayers expand (sections 5, 16–17) has been dropped.
-- **The four journaling tools (Journal, Gratitude, Spot Check, Nightly Review): ON HOLD.** Neal is leaving these screens as currently coded for now, in Today's right pane and expanded. Don't rework their layout, titles, dates, photos or past entries, or the way the open tool is marked on Today, until a later spec says so.
-- **Opening Speakers, Notebook or Prayers from the rail** instead gives the full two-page layouts already approved (list on the left, the open item on the right). Today's pane and the tab layouts are separate. Switching tabs and coming back to Today keeps whatever was open in Today's right pane.
-- Reuse Sober Dailies' Today list/detail code (`~/Projects/rork-sober-dailies`) for the pane mechanics.
-- Notebook, Speakers, Prayers and Settings keep their approved two-pane layouts.
+  Differences from the phone:
+  - no teal header; a small-caps date line sits above the greeting
+  - the Daily Reflection card gets no selection outline
+- **Right pane:** whatever was tapped opens in place, like a small phone screen. Today stays on the left and the rail keeps **Today** selected. Switching tabs and coming back keeps what was open.
+  - **On launch:** today's Reading.
+  - **A journaling tool** (Journal, Gratitude, Spot Check, Nightly Review): today's entry, with that tool's past entries in the same pane. The Journal entry card has no "Journal" title. Otherwise these screens are **on hold as currently coded**; don't rework them until a later spec says so.
+  - **Prayers card:** the phone Prayers page (the accordion list), with Expand at the top right.
+  - **Featured speaker:** the talk's player.
+    - "‹ All speakers" shows the speaker list in the same pane, and tapping a talk opens it in the player.
+    - "Explore all speakers" opens the list too, and Stop returns to it.
+  - **"Open your notebook →":** the phone Notebook in the pane.
+    - The timeline, with New entry at the top.
+    - The entry picker slides up inside the pane, not across the whole window.
+    - An existing entry opens with "‹ Back" to the timeline.
+    - A new entry has no Back (see "Tabs from the rail"). Pressing Today on the rail returns to the timeline in the pane, with the save / discard check.
+    - Expand switches to the Notebook tab.
+- Pane mechanics (ListDetailLayout, PaneContext, PaneExpandButton) are copied from Sober Dailies. The `/hub/[type]` route uses the same tool pane.
+- The speaker audio player lives in one shared provider, so the Speakers tab and Today's pane never run two players.
 
-### Teal rail (everywhere the tabs are on the side)
-- The rail (Duo strip rail and iPad edge rail) gets a solid `colors.secondary` background filling the whole strip or column height. Remove the edge rail's hairline.
-- Icons and labels are white at about 78% opacity. The selected tab has an `rgba(255,255,255,0.22)` pill with a white icon and label.
-- Using the theme's own color gives the bright teal in Dark and each other theme's own color.
-- **Status bar:** on the Duo the time, Wi-Fi and battery live in the strip, so use a light (white) status bar style whenever the rail shows, in every theme.
-- **Tabs start below the status area.** The status cluster gets taller in landscape (camera, now-playing pill, time, battery) and currently covers the Today tab. Measure or reserve it so the first tab always clears it, on the cover and on the inner display.
+### Reading in Today's pane
+- It's the phone Reading:
+  - the centered previous / calendar / next row
+  - the date under the title
+  - **heart, share and a pencil** ("Write about this") beside "Your favorites" under the reading
+  - then Thought for the Day, Today's practice and the dailypaths.org link
+- **The pencil replaces the "Write about this" card.** It opens today's Journal in the pane with "‹ Back" to the Reading.
+- The calendar opens inside the pane (SelectDateView, shared with the `/select-date` route).
+- **The same pencil is on every single-column Reading:** iPhone, the Duo cover and the upright open Duo. There it opens today's Journal entry full screen; leaving the entry returns to the Reading. (Before, these screens had no way to write about the reading.)
+- The top bar has text size (aA) and Expand at the right. Text size is on every reading screen, single column and expanded (see section 12).
 
-### No teal header when tabs are on the side
-- Wherever `useTabsInRail()` is true, `TealHeader` renders nothing. Screens show their title in the page instead.
-- Today shows the small-caps date line above the greeting.
-- iPhones with the bottom tab bar keep the teal header exactly as now.
+### Expand / collapse
+- **Reading:** Expand hides the Today list. The Reading fills the space beside the rail in two columns:
+  - the reading on the left, with Thought for the Day, Today's practice and the dailypaths.org link in a fixed column (264pt) on the right
+  - each column scrolls on its own, with a full-height hairline divider between them
+  - the top bar spans the page, with the day controls centered and text size and Collapse at the far right
+  - the pencil opens today's Journal full size
+- **Prayers:** Expand from Today's Prayers pane shows the Prayers tab's two-column layout in place, with Collapse at the top right.
+- **Speakers:** Expand from Today's speaker pane shows the Speakers tab's list and player side by side in place, with Collapse at the top right.
+- **Journaling tools:** expand as currently coded (on hold).
+- Expanded or not is remembered for each item while the app is open. The Notebook pane's Expand switches to the Notebook tab instead of expanding in place. The separate Prayers expand in sections 5 and 16–17 is gone.
 
-### Reading padding bug
-- `components/ReadingScreen.tsx` wraps the screen in a SafeAreaView with `edges={["left","right"]}`. On the Duo this doubles the side strip on top of SideInsetGuard.
-- Change it to `edges={[]}`, and confirm no other screen adds left/right insets.
+### Tabs from the rail
+- Notebook, Speakers, Prayers and Settings keep their two-page layouts. Prayers opened from the rail is the same two-column layout that Expand shows.
+- **The rail presses tabs like the bottom tab bar.** The rail emits the same "tabPress" event through `components/navigation/tabNavBridge.ts`, so:
+  - a journal entry with unsaved text asks to save or discard before leaving, including when you press Today
+  - re-pressing Notebook or Speakers returns to their lists
+- **No "‹ Back" in the new-entry journal editor while the tabs are on the side.** This covers the full-screen entry screens and a new entry inside Today's Notebook pane. You leave an entry through the rail, which runs the same save / discard check. Phones keep their Back.
+
+### Teal rail
+- A solid band of the theme's `colors.secondary`, in every theme, on both the Duo strip rail and the iPad / upright-Duo edge column. No hairline.
+- White icons and labels at 78% opacity; the selected tab has a 22% white pill.
+- **Status bar:** light on the Duo (the cluster sits on the teal); theme-based on iPad (the time sits on the page). The app uses view-controller-based appearance, so the root Stack's `statusBarStyle` sets it.
+- **The strip rail reserves room for the Duo's taller status cluster** (camera and now-playing pill), so the first tab stays clear of it.
+
+### No teal header when the tabs are on the side
+- `TealHeader` draws no teal, just top spacing, plus an in-page "‹ Back" on screens that have a back action.
+- Today shows the small-caps date above the greeting, and Settings shows its own title.
+- iPhones with the bottom tab bar are unchanged.
+
+### Fixes and small additions
+- `ReadingScreen` and the Developer Console no longer add left/right safe area on top of SideInsetGuard (that doubled the Duo strip).
+- The wide heart no longer flips back after saving.
+- **Hide-keyboard pill (every screen, phones too):** a small pill with a keyboard-down icon sits above the keyboard's right edge, clear of the tab rail, and closes the keyboard. It's an icon rather than "Done", which could read as saving the entry. It's mounted once at the root (`components/KeyboardDoneBar.tsx`).
 
 ### Test
 Check the Duo cover, the open Duo upright and sideways, and iPad portrait and landscape, in Light, Dark and one other color theme. Also check:
 - the first tab is never under the status cluster, including with audio playing
 - the time and battery read clearly on the rail
+- expanding and collapsing the Reading, Prayers and Speakers from Today, and that each keeps its state
+- leaving a journal entry with unsaved text through each rail tab, Today included
+- the hide-keyboard pill on the phone, the Duo and iPad, and that it never sits under the rail
+
+## 12. Text size (Nov 30)
+
+The Text Size setting is for comfortable **reading**. It resizes the text people read or write, not the app's controls, the way Apple Books and Kindle work.
+
+### What it resizes
+- **Scales:**
+  - the daily reading: body, quote, Thought for the Day and Today's practice, in every layout (phone, Today's pane, expanded)
+  - prayer text
+  - journal entry text, both in the editor and when a saved entry is read back
+  - **the daily quote card on Journal and Gratitude** (the quote and its author line). It's text people read, like the reading's quote. Use `typography.quoteBox` for the quote. It doesn't respond to the setting today in any layout (phone, Today's pane, expanded), so fix all three.
+- **Stays fixed:**
+  - buttons, row titles, list previews and dates
+  - small labels and small capitals, tab labels and headings
+  - Notebook, Speakers and Settings lists
+- Today `useTypography` scales `label` and `caption` as well. Stop scaling those and keep the setting on content styles only (`bodyLarge`, `quoteBox` and `body` where it's used for content). Check each of the ~28 screens that use `useTypography` and move UI text onto fixed styles.
+- **Bug to fix:** in the expanded (two-column) Reading, Thought for the Day and Today's practice use fixed sizes (`wideType.quote` and `wideType.secondary` in the `asideBlocks` of `components/wide/ReadingWide.tsx`). They must follow the setting like the reading text does, as they already do on the phone. Check the pane variant too, since it shares `asideBlocks`.
+
+### Where to change it
+- An **"aA" button in the top bar of every reading screen**:
+  - the phone Reading (missing today)
+  - the wide Reading (single column and expanded)
+  - the Prayers page
+- Not in the journal editor. Entries still follow the setting.
+- Settings keeps its Text Size slider. It's **one setting everywhere**: changing it from any aA or from Settings changes it for the whole app.
+
+### How it behaves
+- aA opens the existing sheet (`TextSizeModal`: the 5-step size slider plus themes, like Apple Books).
+- **Text size comes first in that sheet, then themes**, the same order as Settings (Text Size at the top, theme below). Today the sheet shows themes first; swap them.
+- The text behind the sheet resizes live as you slide.
+- **iOS system text size (Dynamic Type)** still applies on top, for accessibility:
+  - UI text (buttons, labels, lists, tabs) is capped, for example with `maxFontSizeMultiplier` around 1.3, so large system sizes can't break the panes
+  - reading, prayer and entry text are not capped
+
+### Test
+- The longest reading at the largest in-app size with a large iOS text size: on the phone, in Today's narrow pane on the Duo, and expanded. Thought for the Day and Today's practice must grow with the reading.
+- Lists, buttons and the tab rail stay the same size when the setting changes.
+- Changing the size from the Reading's aA shows up on Prayers, in journal entries, in the Journal and Gratitude quote cards, and in Settings.
+
+## 13. Journal lock (Face ID / passcode) — Nov 30
+
+A user asked for a lock because journal entries are sensitive. This adds an optional lock on the **private parts** of the app using the phone's own Face ID, Touch ID or passcode (Android: fingerprint, face or device PIN). **There is no app-specific PIN**, so there's nothing to forget and no recovery flow. It ships in 2.9, since it needs a native module and 2.9 is a store build.
+
+### Setting
+- Settings gets a new row: **"Lock my journal"**, off by default. The subtitle reads "Require Face ID to open your journal". Use "Touch ID" or "your passcode" when that's what the device has; on Android, "your fingerprint or screen lock".
+- **Turning it on** asks for authentication once to confirm. If that fails or is cancelled, the switch stays off.
+- **Turning it off** also asks for authentication, so someone holding an unlocked phone can't simply switch it off.
+- Under the switch, while it's on: **"Ask again after"** with the choices Immediately, 1 minute (the default) and 5 minutes.
+- Store the on/off and the timing locally with the other settings. Never store any biometric data; the OS handles all of that.
+
+### What's locked and what stays open
+- **Locked:**
+  - the Notebook tab and the Notebook in Today's pane
+  - Journal, Gratitude, Spot Check and Nightly Review, on the phone, in Today's pane, expanded, and through `/hub/[type]`
+  - the Reading's pencil ("Write about this"), since it opens the Journal
+  - the user's own written prayers
+  - Backup & Restore, since it exports the journal
+  - any reminder or deep link that opens a journaling tool
+- **Open:**
+  - Today's left side (the reading card, tool rows and cards)
+  - the daily Reading and the reminder that opens it
+  - Speakers
+  - the built-in prayers
+  - Settings
+  - Favorites (readings only)
+- **Today's "Open your notebook" row** shows its entry count and streak only while unlocked. While locked it just says "Open your notebook".
+- **Prayers list while locked:** the built-in prayers show normally. The user's own prayers are replaced by one row, "Your prayers · Unlock", that triggers the unlock. "+ Write your own" also triggers it.
+- Implement it as **one gate component** (for example `JournalLockGate`) that wraps every private screen and pane, rather than separate checks, so no path into a journal entry is missed. Go through every route into journal content (tabs, Today pane items, hub route, reminders, deep links, search) and wrap each one.
+
+### Lock screen (shown in place of the private content)
+- It's calm and on-brand:
+  - a small lock icon
+  - the title "Your journal is private" (Cormorant, pane title size)
+  - one line: "Unlock with Face ID to continue"
+  - an **Unlock** button
+- **Authentication starts automatically** when the screen appears. If it's cancelled or fails, the screen stays and Unlock retries. Allow the device passcode as the fallback (`disableDeviceFallback: false`; on Android, allow device credentials).
+- **On the Duo and iPad** it fills only the pane holding the private content. Today stays visible on the left. On a full screen, center it beside the rail.
+
+### When it locks again
+- Unlocking opens everything private **for the session**, so moving between Notebook and the tools doesn't ask again.
+- When the app goes to the background, note the time. On return, if more time has passed than "Ask again after", lock again. "Immediately" locks on every background.
+- **Unsaved text is never lost.** If an entry being written locks, keep the draft in memory and show it again after unlocking.
+
+### App-switcher privacy (whenever the lock is on)
+- When the app goes inactive or to the background, cover the whole window with a plain cover: the app background color and the Daily Paths mark. The iOS app switcher and Android recents then never show journal content.
+- Remove the cover on return. If the lock is due, show the lock screen instead of the content.
+- On Android, also consider `FLAG_SECURE` on the window while the lock is on; check that it doesn't block audio controls or screenshots of the non-private screens too heavily before shipping.
+
+### Edge cases
+- **No biometrics and no device passcode set** (the OS reports nothing enrolled or no security level): the switch can't be turned on, and a short note says "Set a passcode on your phone to use this." If the lock was on and the passcode was later removed, turn the lock off and say why in Settings, so nobody is locked out of their own entries.
+- **Face ID changes** (a new face enrolled) don't matter. The passcode fallback always works.
+- Signing out, account deletion and onboarding are unaffected.
+
+### Technical
+- Use **`expo-local-authentication`** (`hasHardwareAsync`, `isEnrolledAsync`, `getEnrolledLevelAsync`, `authenticateAsync`). Check whether Sober Dailies or Hands Off already uses it and follow that if so.
+- Add `NSFaceIDUsageDescription` through the config plugin: "Daily Paths uses Face ID to keep your journal private."
+- It needs a native build, not an over-the-air update.
+- Mixpanel events, with no content: `journal_lock_enabled`, `journal_lock_disabled`, `journal_unlock_succeeded`, `journal_unlock_failed`, the last two with the method (biometric or passcode) only.
+- Update the privacy policy and App Store text only if Neal asks. Nothing new is collected.
+
+### Test
+- iPhone with Face ID, an iPad with Touch ID, the Duo (both screens) and an Android phone.
+- Every route into private content shows the lock screen when locked: rail tabs, Today's pane items, the Reading's pencil, the hub route, reminders, search, Backup & Restore and the user's prayers.
+- The reading, Speakers and built-in prayers never ask.
+- Each "Ask again after" setting behaves correctly. A quick app switch under the limit doesn't re-lock.
+- The app switcher shows only the cover, on iOS and Android.
+- A draft in progress survives a lock and unlock.
+- Cancel, fail and passcode-fallback paths. Turning the lock off requires authentication.
+- Removing the device passcode turns the lock off cleanly.
