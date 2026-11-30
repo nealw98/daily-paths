@@ -31,6 +31,8 @@ import { SanctuaryButton } from "../../components/ui/Sanctuary";
 import { useWideLayout } from "../../hooks/useLayoutMode";
 import { ReadingWide } from "../../components/wide/ReadingWide";
 import { usePane } from "../../components/layout/PaneContext";
+import { SelectDateView } from "../../components/SelectDateView";
+import { PaneExpandButton } from "../../components/layout/PaneExpandButton";
 
 function addDays(date: Date, amount: number): Date {
   const next = new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -55,6 +57,8 @@ export default function ReadingDetail() {
   const [navigationMethod, setNavigationMethod] = useState<NavigationMethod>('app_open');
   const [showJournalPicker, setShowJournalPicker] = useState(false);
   const [journalEntryType, setJournalEntryType] = useState<EntryType | null>(null);
+  // In the wide Today's pane the date picker opens in the pane, not full screen.
+  const [datePickerInPane, setDatePickerInPane] = useState(false);
   const handledJumpTokenRef = useRef<string | null>(null);
   const wide = useWideLayout();
   // Set when the wide Today shows this screen in its right pane (SPEC §11).
@@ -173,6 +177,7 @@ export default function ReadingDetail() {
   }, [startReadingView]);
 
   const handleOpenDatePicker = () => {
+    if (pane) return setDatePickerInPane(true);
     router.push({ pathname: "/select-date" });
   };
 
@@ -348,6 +353,25 @@ export default function ReadingDetail() {
         </View>
       </View>
     );
+  } else if (pane && !pane.expanded) {
+    // Today's right pane: the phone Reading, plus the pane's Expand (SPEC §11).
+    content = (
+      <ReadingScreen
+        reading={reading}
+        onHeaderPress={handleGoToToday}
+        onOpenDatePicker={handleOpenDatePicker}
+        onOpenFavorites={handleOpenFavorites}
+        onPreviousDay={handlePreviousDay}
+        onNextDay={handleNextDay}
+        canGoPrevious={canGoPrevious}
+        canGoNext={canGoNext}
+        isBookmarked={isBookmarked}
+        onBookmarkToggle={handleBookmarkToggle}
+        onShare={handleShare}
+        paneAccessory={<PaneExpandButton />}
+        onWriteAboutThis={() => pane.openTool?.("journal")}
+      />
+    );
   } else if (wide || pane) {
     content = (
       <ReadingWide
@@ -362,7 +386,10 @@ export default function ReadingDetail() {
         onBookmarkToggle={handleBookmarkToggle}
         onShare={handleShare}
         onWriteAboutThis={() =>
-          pane?.openTool ? pane.openTool("journal") : router.push("/hub/journal" as never)
+          // Expanded: today's Journal full size, Collapse back to this Reading.
+          pane?.expanded
+            ? router.push({ pathname: "/hub/[type]", params: { type: "journal", expanded: "1" } })
+            : router.push("/hub/journal" as never)
         }
         variant={pane ? "pane" : "screen"}
       />
@@ -387,6 +414,10 @@ export default function ReadingDetail() {
         onShowInstruction={handleShowInstruction}
       />
     );
+  }
+
+  if (pane && datePickerInPane) {
+    return <SelectDateView onClose={() => setDatePickerInPane(false)} />;
   }
 
   if (journalEntryType) {

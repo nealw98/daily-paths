@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons, MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { fonts, layout, typography as staticTypography } from "../constants/theme";
@@ -107,6 +107,14 @@ interface ReadingScreenProps {
   onNewJournalEntry?: () => void;
   /** Header title — defaults to "Reflection". */
   headerTitle?: string;
+  /**
+   * In the wide Today's right pane (SPEC §11): this control (the pane's
+   * Expand) takes the place of the header, top right. The page is otherwise
+   * the phone Reading.
+   */
+  paneAccessory?: React.ReactNode;
+  /** A pencil beside heart and share that journals on this reading (wide Today's pane). */
+  onWriteAboutThis?: () => void;
   // Legacy instruction modal props kept for possible future use:
   showInstruction?: boolean;
   onDismissInstruction?: () => void;
@@ -128,11 +136,14 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
   onShare,
   onNewJournalEntry,
   headerTitle = "Reflection",
+  paneAccessory,
+  onWriteAboutThis,
   showInstruction = false,
   onDismissInstruction,
   onShowInstruction,
 }) => {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const [localBookmarked, setLocalBookmarked] = useState(isBookmarked);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -424,7 +435,11 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.surface }]} edges={[]}>
       <View style={[styles.container, { backgroundColor: colors.surface }]}>
         {/* An explicit back so the in-page "‹ Back" shows while the tabs are on the side. */}
-        <TealHeader onBack={() => (router.canGoBack() ? router.back() : router.navigate("/home"))} />
+        {paneAccessory ? (
+          <View style={[styles.paneHeader, { paddingTop: insets.top + 6 }]}>{paneAccessory}</View>
+        ) : (
+          <TealHeader onBack={() => (router.canGoBack() ? router.back() : router.navigate("/home"))} />
+        )}
 
         <Animated.View
           style={{ flex: 1, transform: [{ translateX }] }}
@@ -729,6 +744,17 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                       style={styles.shareIcon}
                     />
                   </TouchableOpacity>
+                  {onWriteAboutThis ? (
+                    <TouchableOpacity
+                      onPress={onWriteAboutThis}
+                      hitSlop={{ top: 12, right: 12, bottom: 12, left: 12 }}
+                      style={styles.actionIconButton}
+                      accessibilityRole="button"
+                      accessibilityLabel="Write about this. Journal on today's reading"
+                    >
+                      <Ionicons name="create-outline" size={27} color={colors.onSurfaceVariant} />
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
               </View>
 
@@ -930,6 +956,11 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
+  },
+  paneHeader: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    paddingHorizontal: layout.spacing.xl,
   },
   headerAdd: {
     width: 40,

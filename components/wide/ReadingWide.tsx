@@ -30,11 +30,13 @@ import { BackLink } from "./BackLink";
  * - variant "pane" (wide Today's right pane, SPEC §11): one column. Its
  *   expand button hides the Today list and switches to the two columns
  *   below (the same button collapses back). The top
- *   bar has previous/next day and the date, then heart, text size, share and
- *   expand. Below the reading come the Thought for the Day, Today's practice,
- *   "Write about this" and the dailypaths.org link.
+ *   bar has previous day, the calendar and next day (as on the phone, with the
+ *   date under the title), then text size and expand; the
+ *   heart, share and pencil ("Write about this") sit beside "Your favorites"
+ *   under the reading. Below the reading come the Thought for the Day,
+ *   Today's practice and the dailypaths.org link.
  * - variant "screen" (the full-screen route, docs/widescreen-2.9/02-Reading):
- *   the reading on the left and a fixed column with those four on the right.
+ *   the reading on the left and a fixed column with those three on the right.
  *   Back (or Collapse, when the pane's Expand opened it) leads the top bar.
  *
  * app/(tabs)/reading.tsx owns the data and actions and passes them in.
@@ -111,7 +113,7 @@ export function ReadingWide({
     return match ? { quote: match[1].trim(), reference: match[3].trim() } : { quote: raw, reference: "" };
   }, [reading.quote]);
   const dateLabel = useMemo(
-    () => reading.date.toLocaleDateString("en-US", { month: "long", day: "numeric" }),
+    () => reading.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }),
     [reading.date],
   );
 
@@ -124,8 +126,11 @@ export function ReadingWide({
   const italic = { fontFamily: fonts.loraItalic };
 
   const toggleBookmark = async () => {
+    // From the value tapped, not an updater: the saved favorite also syncs
+    // `bookmarked`, and flipping that again would undo the tap.
+    const next = !bookmarked;
+    setBookmarked(next);
     await onBookmarkToggle();
-    setBookmarked((b) => !b);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
   };
 
@@ -135,69 +140,81 @@ export function ReadingWide({
   ];
   const arrowColor = (enabled: boolean) => (enabled ? colors.onSurfaceVariant : colors.outlineVariant);
 
+  const dayNav = (
+    <View style={styles.controls}>
+      <Pressable
+        onPress={onPreviousDay}
+        disabled={!canGoPrevious}
+        accessibilityRole="button"
+        accessibilityLabel="Previous day's reading"
+        accessibilityState={{ disabled: !canGoPrevious }}
+        style={styles.arrow}
+      >
+        <Ionicons name="chevron-back" size={22} color={arrowColor(canGoPrevious)} />
+      </Pressable>
+      <Pressable
+        onPress={onOpenDatePicker}
+        accessibilityRole="button"
+        accessibilityLabel={`${dateLabel}. Choose a date`}
+        style={styles.arrow}
+      >
+        <Ionicons name="calendar-outline" size={22} color={colors.onSurfaceVariant} />
+      </Pressable>
+      <Pressable
+        onPress={onNextDay}
+        disabled={!canGoNext}
+        accessibilityRole="button"
+        accessibilityLabel="Next day's reading"
+        accessibilityState={{ disabled: !canGoNext }}
+        style={styles.arrow}
+      >
+        <Ionicons name="chevron-forward" size={22} color={arrowColor(canGoNext)} />
+      </Pressable>
+    </View>
+  );
+  const textSizeButton = (
+    <Pressable
+      onPress={() => setTextSizeOpen(true)}
+      accessibilityRole="button"
+      accessibilityLabel="Text size"
+      style={circle}
+    >
+      <Text
+        allowFontScaling={false}
+        style={{ fontFamily: fonts.bodyFamilyMedium, fontSize: 15, letterSpacing: 0, color: colors.primaryContainer }}
+      >
+        aA
+      </Text>
+    </Pressable>
+  );
+
+  // The two-column layout's bar spans the whole page: the day controls
+  // centered on it, text size and Collapse (or Back) at its right.
+  const pageBar = (
+    <View style={[styles.pageBar, { paddingTop: insets.top + 6 }]}>
+      <View style={styles.pageBarCenter} pointerEvents="box-none">
+        {dayNav}
+      </View>
+      {!inPane && !expandedRoute ? <BackLink /> : <View />}
+      <View style={styles.controls}>
+        {textSizeButton}
+        {inPane || expandedRoute ? (
+          <View style={styles.expandGap}>
+            <PaneExpandButton />
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+
   const topBar = (
     <View style={styles.topBar}>
       {inPane ? null : expandedRoute ? <PaneExpandButton /> : <BackLink />}
       <View style={[styles.controls, inPane && styles.controlsPane]}>
-        <View style={styles.controls}>
-          <Pressable
-            onPress={onPreviousDay}
-            disabled={!canGoPrevious}
-            accessibilityRole="button"
-            accessibilityLabel="Previous day's reading"
-            accessibilityState={{ disabled: !canGoPrevious }}
-            style={styles.arrow}
-          >
-            <Ionicons name="chevron-back" size={22} color={arrowColor(canGoPrevious)} />
-          </Pressable>
-          <Pressable
-            onPress={onOpenDatePicker}
-            accessibilityRole="button"
-            accessibilityLabel={`${dateLabel}. Choose a date`}
-            style={[styles.datePill, { borderColor: colors.outlineVariant, backgroundColor: colors.surfaceContainerLowest }]}
-          >
-            <Text style={[wideType.link, { color: colors.primaryContainer }]}>{dateLabel}</Text>
-          </Pressable>
-          <Pressable
-            onPress={onNextDay}
-            disabled={!canGoNext}
-            accessibilityRole="button"
-            accessibilityLabel="Next day's reading"
-            accessibilityState={{ disabled: !canGoNext }}
-            style={styles.arrow}
-          >
-            <Ionicons name="chevron-forward" size={22} color={arrowColor(canGoNext)} />
-          </Pressable>
-        </View>
+        {dayNav}
         <View style={styles.controls}>
           <View style={styles.controlGap} />
-          <Pressable
-            onPress={toggleBookmark}
-            accessibilityRole="button"
-            accessibilityLabel={bookmarked ? "Remove from favorites" : "Add to favorites"}
-            style={circle}
-          >
-            <Ionicons
-              name={bookmarked ? "heart" : "heart-outline"}
-              size={18}
-              color={colors.primaryContainer}
-            />
-          </Pressable>
-          <Pressable
-            onPress={() => setTextSizeOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Text size"
-            style={circle}
-          >
-            <MaterialIcons name="format-size" size={18} color={colors.primaryContainer} />
-          </Pressable>
-          <Pressable onPress={onShare} accessibilityRole="button" accessibilityLabel="Share" style={circle}>
-            <MaterialIcons
-              name={Platform.OS === "ios" ? "ios-share" : "share"}
-              size={18}
-              color={colors.primaryContainer}
-            />
-          </Pressable>
+          {textSizeButton}
           {inPane ? (
             <View style={styles.expandGap}>
               <PaneExpandButton />
@@ -213,6 +230,8 @@ export function ReadingWide({
       <Text style={[wideType.bigTitle, styles.title, { color: colors.primaryContainer }]}>
         {reading.title}
       </Text>
+      {/* The reading's date under its title, as on the phone Reading. */}
+      <Text style={[wideType.secondary, styles.dateLine, { color: colors.onSurfaceVariant }]}>{dateLabel}</Text>
 
       {!!quote && (
         <View style={styles.quote}>
@@ -238,17 +257,57 @@ export function ReadingWide({
     </>
   );
 
-  // Kept from the phone Reading: Favorites and the reading's feedback.
+  // Kept from the phone Reading: Favorites with the heart and share beside
+  // it, as at the foot of the phone Reading, then the reading's feedback.
   const extras = (
     <>
-      <Pressable
-        onPress={onOpenFavorites}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.favorites, pressed && styles.pressed]}
-      >
-        <MaterialCommunityIcons name="heart-multiple" size={20} color={colors.primaryContainer} />
-        <Text style={[wideType.link, { color: colors.primaryContainer }]}>Your favorites</Text>
-      </Pressable>
+      <View style={styles.actionsRow}>
+        <Pressable
+          onPress={onOpenFavorites}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.favorites, pressed && styles.pressed]}
+        >
+          <MaterialCommunityIcons name="heart-multiple" size={20} color={colors.primaryContainer} />
+          <Text style={[wideType.link, { color: colors.primaryContainer }]}>Your favorites</Text>
+        </Pressable>
+        <View style={styles.actionsRight}>
+          <Pressable
+            onPress={toggleBookmark}
+            accessibilityRole="button"
+            accessibilityLabel={bookmarked ? "Remove from favorites" : "Add to favorites"}
+            hitSlop={8}
+            style={({ pressed }) => [styles.actionIcon, pressed && styles.pressed]}
+          >
+            <Ionicons
+              name={bookmarked ? "heart" : "heart-outline"}
+              size={26}
+              color={bookmarked ? colors.primaryContainer : colors.onSurfaceVariant}
+            />
+          </Pressable>
+          <Pressable
+            onPress={onShare}
+            accessibilityRole="button"
+            accessibilityLabel="Share"
+            hitSlop={8}
+            style={({ pressed }) => [styles.actionIcon, pressed && styles.pressed]}
+          >
+            <MaterialIcons
+              name={Platform.OS === "ios" ? "ios-share" : "share"}
+              size={24}
+              color={colors.onSurfaceVariant}
+            />
+          </Pressable>
+          <Pressable
+            onPress={onWriteAboutThis}
+            accessibilityRole="button"
+            accessibilityLabel="Write about this. Journal on today's reading"
+            hitSlop={8}
+            style={({ pressed }) => [styles.actionIcon, pressed && styles.pressed]}
+          >
+            <Ionicons name="create-outline" size={25} color={colors.onSurfaceVariant} />
+          </Pressable>
+        </View>
+      </View>
       <View style={styles.feedback}>
         <ReadingFeedback
           readingId={reading.id}
@@ -282,28 +341,6 @@ export function ReadingWide({
         </View>
       )}
 
-      <Pressable
-        onPress={onWriteAboutThis}
-        accessibilityRole="button"
-        accessibilityLabel="Write about this. Journal on today's reading"
-        style={({ pressed }) => [
-          styles.writeRow,
-          { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceContainerHighest },
-          pressed && styles.pressed,
-        ]}
-      >
-        {/* Same row as Today's Daily Tools rows (SPEC §10): pip, title, line, chevron. */}
-        <View style={[styles.writeIcon, { backgroundColor: colors.secondary }]}>
-          <Ionicons name="create-outline" size={22} color={colors.onSecondary} />
-        </View>
-        <View style={styles.writeText}>
-          <Text style={[wideType.row, { color: colors.onSurface }]}>Write about this</Text>
-          <Text style={[wideType.secondary, { color: colors.onSurfaceVariant }]} numberOfLines={2}>
-            Journal on today's reading
-          </Text>
-        </View>
-        <MaterialIcons name="chevron-right" size={22} color={colors.secondary} />
-      </Pressable>
 
       <Pressable
         onPress={() => Linking.openURL(RELATED_URL)}
@@ -345,38 +382,40 @@ export function ReadingWide({
   }
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.surface }]}>
-      {/* Left: the reading */}
-      <View style={[styles.article, { paddingTop: insets.top + 6 }]}>
-        {topBar}
-        <View style={styles.flex}>
-          <ScrollView ref={scrollRef} style={styles.flex} contentContainerStyle={styles.articleContent} showsVerticalScrollIndicator={false}>
-            {article}
-            {extras}
-          </ScrollView>
-          <LinearGradient
-            pointerEvents="none"
-            colors={[clear(colors.surface), colors.surface]}
-            locations={[0, 0.88]}
-            style={styles.fade}
-          />
+    <View style={[styles.page, { backgroundColor: colors.surface }]}>
+      {pageBar}
+      <View style={styles.root}>
+        {/* Left: the reading */}
+        <View style={styles.article}>
+          <View style={styles.flex}>
+            <ScrollView ref={scrollRef} style={styles.flex} contentContainerStyle={styles.articleContent} showsVerticalScrollIndicator={false}>
+              {article}
+              {extras}
+            </ScrollView>
+            <LinearGradient
+              pointerEvents="none"
+              colors={[clear(colors.surface), colors.surface]}
+              locations={[0, 0.88]}
+              style={styles.fade}
+            />
+          </View>
         </View>
+
+        {/* A full-height hairline: two columns that scroll on their own. */}
+        <View style={[styles.columnDivider, { backgroundColor: colors.surfaceContainerHighest }]} />
+
+        {/* Right: a fixed column beside the reading */}
+        <ScrollView
+          style={styles.aside}
+          contentContainerStyle={[
+            styles.asideContent,
+            { paddingTop: 10, paddingBottom: Math.max(insets.bottom, 24) },
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
+          {asideBlocks}
+        </ScrollView>
       </View>
-
-      {/* A full-height hairline: two columns that scroll on their own. */}
-      <View style={[styles.columnDivider, { backgroundColor: colors.surfaceContainerHighest }]} />
-
-      {/* Right: a fixed column beside the reading */}
-      <ScrollView
-        style={styles.aside}
-        contentContainerStyle={[
-          styles.asideContent,
-          { paddingTop: insets.top + 56, paddingBottom: Math.max(insets.bottom, 24) },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        {asideBlocks}
-      </ScrollView>
       {textSizeModal}
     </View>
   );
@@ -384,6 +423,17 @@ export function ReadingWide({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  page: { flex: 1 },
+  pageBar: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingLeft: 18,
+    paddingRight: 16,
+    marginBottom: 6,
+  },
+  pageBarCenter: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center" },
   root: { flex: 1, flexDirection: "row", paddingLeft: 18 },
   pressed: { opacity: 0.8 },
   caps: { textTransform: "uppercase" },
@@ -399,13 +449,6 @@ const styles = StyleSheet.create({
   paneContent: { maxWidth: READING_MAX_WIDTH + 40 },
   paneAside: { gap: 12, marginTop: 28 },
   arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  datePill: {
-    height: 36,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderRadius: layout.borderRadiusFull,
-    justifyContent: "center",
-  },
   controlGap: { width: 8 },
   circleButton: {
     width: 36,
@@ -418,7 +461,8 @@ const styles = StyleSheet.create({
   },
 
   articleContent: { paddingBottom: 64 },
-  title: { marginTop: 10, marginBottom: 14 },
+  title: { marginTop: 10 },
+  dateLine: { marginTop: 4, marginBottom: 18 },
   quote: { paddingLeft: 34, marginBottom: 18, maxWidth: READING_MAX_WIDTH },
   quoteGlyph: {
     position: "absolute",
@@ -430,13 +474,20 @@ const styles = StyleSheet.create({
   },
   reference: { marginTop: 6 },
   body: { maxWidth: READING_MAX_WIDTH, gap: 14 },
+  actionsRow: {
+    maxWidth: READING_MAX_WIDTH,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 28,
+  },
+  actionsRight: { flexDirection: "row", alignItems: "center", gap: 8 },
+  actionIcon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   favorites: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginTop: 28,
     minHeight: 44,
-    alignSelf: "flex-start",
   },
   feedback: { maxWidth: READING_MAX_WIDTH, marginTop: 8 },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 64 },
@@ -460,23 +511,6 @@ const styles = StyleSheet.create({
   practiceLine: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4 },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   practiceText: { lineHeight: 21 },
-  // Matches Today's Daily Tools rows (app/(tabs)/home.tsx toolRowInner/toolIconPip).
-  writeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderRadius: layout.borderRadiusLarge,
-  },
-  writeIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  writeText: { flex: 1, minWidth: 0, gap: 3, paddingVertical: 16 },
   related: {
     flexDirection: "row",
     alignItems: "center",
