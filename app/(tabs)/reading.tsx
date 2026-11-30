@@ -408,7 +408,8 @@ export default function ReadingDetail() {
         isBookmarked={isBookmarked}
         onBookmarkToggle={handleBookmarkToggle}
         onShare={handleShare}
-        onNewJournalEntry={() => setShowJournalPicker(true)}
+        // The pencil: today's Journal, as in Today's pane; Cancel returns here.
+        onWriteAboutThis={() => setJournalEntryType("journal")}
         showInstruction={showInstruction}
         onDismissInstruction={handleDismissInstruction}
         onShowInstruction={handleShowInstruction}
