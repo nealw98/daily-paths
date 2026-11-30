@@ -46,6 +46,7 @@ import { qaLog } from "../utils/qaLog";
 import { GrandfatheredLifetimeModal } from "../components/GrandfatheredLifetimeModal";
 import { SubscriberToLifetimeModal } from "../components/SubscriberToLifetimeModal";
 import { KeyboardProvider } from "react-native-keyboard-controller";
+import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
 import { AppDateProvider } from "../contexts/AppDateContext";
 import { ReadingDateProvider } from "../contexts/ReadingDateContext";
 import { SpeakerPlayerProvider } from "../contexts/SpeakerPlayerContext";
@@ -301,6 +302,7 @@ export default function RootLayout() {
                 />
               </SpeakerPlayerProvider>
             </SubscriptionProvider>
+            <KeyboardDoneBar />
           </ReadingDateProvider>
         </AppDateProvider>
       </SettingsProvider>
