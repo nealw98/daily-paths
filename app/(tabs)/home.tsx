@@ -49,7 +49,7 @@ import { PrayersScreen } from "../../components/prayers/PrayersScreen";
 /** What the wide Today's right pane shows (SPEC §11). */
 type TodayPaneItem =
   | { kind: "reading" }
-  | { kind: "tool"; type: EntryType }
+  | { kind: "tool"; type: EntryType; fromReading?: boolean }
   | { kind: "prayers" }
   | { kind: "notebook" }
   | { kind: "speaker"; view: "player" | "list" };
@@ -286,9 +286,12 @@ export default function HomeTab() {
     paneDirty.current = false;
     setPaneItem({ kind: "reading" });
   }, []);
+  // The Reading's expand hides the Today list (two columns beside the rail);
+  // the same button collapses. Remembered while the app is open.
+  const [readingExpanded, setReadingExpanded] = useState(false);
   const expandPane = useCallback(() => {
     if (paneItem.kind === "reading") {
-      router.push({ pathname: "/(tabs)/reading", params: { expanded: "1" } });
+      setReadingExpanded((v) => !v);
     } else if (paneItem.kind === "tool") {
       router.push({ pathname: "/hub/[type]", params: { type: paneItem.type, expanded: "1" } });
     } else if (paneItem.kind === "notebook") {
@@ -299,12 +302,15 @@ export default function HomeTab() {
     () => ({
       close: closePane,
       expand: expandPane,
-      openTool: (type) => selectPane({ kind: "tool", type }),
+      expanded: paneItem.kind === "reading" && readingExpanded,
+      // "Write about this": today's Journal, with ‹ Back to the Reading.
+      openTool: (type) => selectPane({ kind: "tool", type, fromReading: paneItem.kind === "reading" }),
+      back: paneItem.kind === "tool" && paneItem.fromReading ? closePane : undefined,
       setDirty: (dirty) => {
         paneDirty.current = dirty;
       },
     }),
-    [closePane, expandPane, selectPane],
+    [closePane, expandPane, selectPane, paneItem, readingExpanded],
   );
   const paneKey =
     paneItem.kind === "tool"
@@ -371,7 +377,7 @@ export default function HomeTab() {
           style={styles.heroWrapper}
           accessibilityState={{ selected: isOpen("reading") }}
         >
-          <View style={[styles.heroClip, isOpen("reading") && selectedOutline]}>
+          <View style={styles.heroClip}>
           {/* Top half: hero image with label + title */}
           <ImageBackground
             source={heroImage}
@@ -718,6 +724,17 @@ export default function HomeTab() {
       );
     } else {
       detail = <ReadingDetail />;
+    }
+    // Reading expanded: no Today list, the Reading fills the space beside the rail.
+    if (paneItem.kind === "reading" && readingExpanded) {
+      return (
+        <View style={[styles.safe, { backgroundColor: colors.surface }]}>
+          <PaneProvider key={paneKey} value={paneControls}>
+            {detail}
+          </PaneProvider>
+          {devPaywallModal}
+        </View>
+      );
     }
     return (
       <View style={[styles.safe, { backgroundColor: colors.surface }]}>

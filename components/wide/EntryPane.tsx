@@ -198,16 +198,19 @@ function EntryPaneInner({
     { borderColor: colors.surfaceContainerHighest, backgroundColor: colors.surfaceContainerLowest },
   ];
 
-  const cardHeader = (dateText: string, title: string, buttons: React.ReactNode) => (
+  // Journal shows no title; the screen around it already names it.
+  const cardHeader = (dateText: string, title: string | null, buttons: React.ReactNode) => (
     <View style={styles.cardHeader}>
       <View style={styles.flex}>
         <Text style={[wideType.smallCaps, styles.caps, { color: colors.secondary }]}>{dateText}</Text>
-        <View style={styles.titleRow}>
-          {showTypeIcon && category ? (
-            <EntryTypeIcon svgIcon={category.svgIcon} size={20} color={getCategoryColor(entryType)} />
-          ) : null}
-          <Text style={[wideType.paneTitle, styles.flex, { color: colors.onSurface }]}>{title}</Text>
-        </View>
+        {title ? (
+          <View style={styles.titleRow}>
+            {showTypeIcon && category ? (
+              <EntryTypeIcon svgIcon={category.svgIcon} size={20} color={getCategoryColor(entryType)} />
+            ) : null}
+            <Text style={[wideType.paneTitle, styles.flex, { color: colors.onSurface }]}>{title}</Text>
+          </View>
+        ) : null}
       </View>
       <View style={styles.buttonRow}>{buttons}</View>
     </View>
@@ -230,7 +233,7 @@ function EntryPaneInner({
     const editing = mode.type === "edit";
     const dateText = longDate(editing ? new Date(mode.entry.created_at) : today);
     const title =
-      entryType === "gratitude" ? (editing ? "I was grateful for…" : "Today I'm grateful for…") : label;
+      entryType === "gratitude" ? (editing ? "I was grateful for…" : "Today I'm grateful for…") : entryType === "journal" ? null : label;
     return (
       <>
         {!editing && introQuote ? (

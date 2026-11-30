@@ -12,8 +12,15 @@ import { useWideLayout } from "../../hooks/useLayoutMode";
 export type PaneControls = {
   /** Leave this content; Today goes back to the Reading. */
   close?: () => void;
-  /** Open this content full screen. */
+  /**
+   * The expand button. Most content opens its full-screen route; the
+   * Reading instead toggles `expanded` (Today hides its list, SPEC §11).
+   */
   expand?: () => void;
+  /** The Reading is expanded over Today's list: the button shows Collapse. */
+  expanded?: boolean;
+  /** "‹ Back" inside the pane (Journal opened from the Reading's "Write about this"). */
+  back?: () => void;
   /** Open a journaling tool in this pane ("Write about this"). */
   openTool?: (type: EntryType) => void;
   /** Tell Today whether the pane holds unsaved writing, so it asks before switching. */

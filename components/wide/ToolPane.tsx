@@ -106,6 +106,12 @@ export function ToolPane({ entryType, memory }: { entryType: EntryType; memory?:
   const topLeft =
     view === "past"
       ? link("‹ Today's entry", backToToday)
+      : pane?.back
+        ? link("‹ Back", () => confirmDiscard(dirty.current, () => {
+            forgetKeptDraft(memory);
+            onDirtyChange(false);
+            pane.back?.();
+          }))
       : !pane && !expandedRoute
         ? <BackLink onPress={leaveScreen} />
         : <View />;

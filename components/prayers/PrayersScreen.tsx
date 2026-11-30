@@ -33,9 +33,8 @@ import { useWideLayout } from "../../hooks/useLayoutMode";
 import { useAppDate } from "../../contexts/AppDateContext";
 import { getPrayerForDate } from "../../utils/prayerOfTheDay";
 import { PrayersWide, type PrayerKind } from "../wide/PrayersWide";
-import { usePaneMemory, useRememberedState } from "../../utils/paneMemory";
+import { usePaneMemory } from "../../utils/paneMemory";
 import { usePane } from "../layout/PaneContext";
-import { PrayersPane } from "../wide/PrayersPane";
 
 const BUILTIN_PRAYER_OVERRIDES_KEY = "@daily_paths_builtin_prayer_overrides_v1";
 const HIDDEN_BUILTIN_PRAYERS_KEY = "@daily_paths_hidden_builtin_prayers_v1";
@@ -69,9 +68,9 @@ export const PrayersScreen: React.FC = () => {
   const paneMemory = usePaneMemory();
   const { today } = useAppDate();
   const prayerOfTheDay = useMemo(() => getPrayerForDate(today), [today]);
-  // Set when the wide Today shows Prayers in its right pane (SPEC §11).
+  // Set when the wide Today shows Prayers in its right pane (SPEC §11):
+  // then it is the phone Prayers page (accordion list), not the two panes.
   const pane = usePane();
-  const [paneOpenId, setPaneOpenId] = useRememberedState<string | null>(paneMemory, "prayersPane.open", null);
 
   // Opened from Today's prayer card with ?prayerId=… : open that prayer.
   const { prayerId } = useLocalSearchParams<{ prayerId?: string }>();
@@ -555,20 +554,7 @@ export const PrayersScreen: React.FC = () => {
     );
   };
 
-  if (pane && !journalEntryType) {
-    return (
-      <PrayersPane
-        builtInPrayers={builtInPrayers}
-        personalPrayers={personalPrayers}
-        openId={paneOpenId}
-        onOpen={setPaneOpenId}
-        onViewed={(prayer) => trackPrayerViewed(prayer.id, prayer.title)}
-        onShare={handleSharePrayer}
-      />
-    );
-  }
-
-  if (wide && !journalEntryType) {
+  if (wide && !pane && !journalEntryType) {
     // Saves an edit from the wide layout's form (the phone uses the inline
     // editor's state and handleSaveEdit).
     const saveWideEdit = async (kind: PrayerKind, id: string, title: string, text: string) => {

@@ -13,9 +13,11 @@ export function PaneExpandButton({ onPress, onCollapse }: { onPress?: () => void
   const { colors } = useTheme();
   const router = useRouter();
   const pane = usePane();
-  const collapse = useExpandedRoute();
+  const expandedRoute = useExpandedRoute();
+  // Collapse: on a route Expand opened, or the Reading expanded over Today's list.
+  const collapse = expandedRoute || !!pane?.expanded;
   const back = () => (router.canGoBack() ? router.back() : router.navigate("/home"));
-  const action = collapse ? (onCollapse ?? back) : (onPress ?? pane?.expand);
+  const action = expandedRoute ? (onCollapse ?? back) : (onPress ?? pane?.expand);
   if (!action) return null;
   return (
     <Pressable

@@ -21,13 +21,15 @@ import { renderInlineMarkdown } from "../ReadingScreen";
 import { ReadingFeedback } from "../ReadingFeedback";
 import { TextSizeModal } from "../TextSizeModal";
 import { PaneExpandButton } from "../layout/PaneExpandButton";
-import { useExpandedRoute } from "../layout/PaneContext";
+import { useExpandedRoute, usePane } from "../layout/PaneContext";
 import { BackLink } from "./BackLink";
 
 /**
  * The Reading in the wide layout.
  *
- * - variant "pane" (wide Today's right pane, SPEC §11): one column. The top
+ * - variant "pane" (wide Today's right pane, SPEC §11): one column. Its
+ *   expand button hides the Today list and switches to the two columns
+ *   below (the same button collapses back). The top
  *   bar has previous/next day and the date, then heart, text size, share and
  *   expand. Below the reading come the Thought for the Day, Today's practice,
  *   "Write about this" and the dailypaths.org link.
@@ -80,7 +82,11 @@ export function ReadingWide({
   onWriteAboutThis,
   variant = "screen",
 }: Props) {
-  const pane = variant === "pane";
+  const paneControls = usePane();
+  // In Today's pane, expanded: the two-column layout beside the rail.
+  const paneExpanded = variant === "pane" && !!paneControls?.expanded;
+  const pane = variant === "pane" && !paneExpanded;
+  const inPane = variant === "pane";
   const expandedRoute = useExpandedRoute();
   const [textSizeOpen, setTextSizeOpen] = useState(false);
   const { colors } = useTheme();
@@ -131,8 +137,8 @@ export function ReadingWide({
 
   const topBar = (
     <View style={styles.topBar}>
-      {pane ? null : expandedRoute ? <PaneExpandButton /> : <BackLink />}
-      <View style={[styles.controls, pane && styles.controlsPane]}>
+      {inPane ? null : expandedRoute ? <PaneExpandButton /> : <BackLink />}
+      <View style={[styles.controls, inPane && styles.controlsPane]}>
         <View style={styles.controls}>
           <Pressable
             onPress={onPreviousDay}
@@ -192,7 +198,7 @@ export function ReadingWide({
               color={colors.primaryContainer}
             />
           </Pressable>
-          {pane ? (
+          {inPane ? (
             <View style={styles.expandGap}>
               <PaneExpandButton />
             </View>
@@ -286,12 +292,15 @@ export function ReadingWide({
           pressed && styles.pressed,
         ]}
       >
+        {/* Same row as Today's Daily Tools rows (SPEC §10): pip, title, line, chevron. */}
         <View style={[styles.writeIcon, { backgroundColor: colors.secondary }]}>
-          <MaterialIcons name="edit" size={20} color={colors.onSecondary} />
+          <Ionicons name="create-outline" size={22} color={colors.onSecondary} />
         </View>
-        <View style={styles.flex}>
+        <View style={styles.writeText}>
           <Text style={[wideType.row, { color: colors.onSurface }]}>Write about this</Text>
-          <Text style={[wideType.secondary, { color: colors.onSurfaceVariant }]}>Journal on today's reading</Text>
+          <Text style={[wideType.secondary, { color: colors.onSurfaceVariant }]} numberOfLines={2}>
+            Journal on today's reading
+          </Text>
         </View>
         <MaterialIcons name="chevron-right" size={22} color={colors.secondary} />
       </Pressable>
@@ -336,9 +345,9 @@ export function ReadingWide({
   }
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.surface, paddingTop: insets.top + 6 }]}>
+    <View style={[styles.root, { backgroundColor: colors.surface }]}>
       {/* Left: the reading */}
-      <View style={styles.article}>
+      <View style={[styles.article, { paddingTop: insets.top + 6 }]}>
         {topBar}
         <View style={styles.flex}>
           <ScrollView ref={scrollRef} style={styles.flex} contentContainerStyle={styles.articleContent} showsVerticalScrollIndicator={false}>
@@ -354,10 +363,16 @@ export function ReadingWide({
         </View>
       </View>
 
+      {/* A full-height hairline: two columns that scroll on their own. */}
+      <View style={[styles.columnDivider, { backgroundColor: colors.surfaceContainerHighest }]} />
+
       {/* Right: a fixed column beside the reading */}
       <ScrollView
         style={styles.aside}
-        contentContainerStyle={[styles.asideContent, { paddingBottom: Math.max(insets.bottom, 24) }]}
+        contentContainerStyle={[
+          styles.asideContent,
+          { paddingTop: insets.top + 56, paddingBottom: Math.max(insets.bottom, 24) },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {asideBlocks}
@@ -373,7 +388,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   caps: { textTransform: "uppercase" },
 
-  article: { flex: 1, minWidth: 0, paddingRight: 28 },
+  article: { flex: 1, minWidth: 0, paddingRight: 24 },
+  columnDivider: { width: StyleSheet.hairlineWidth, alignSelf: "stretch" },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   controls: { flexDirection: "row", alignItems: "center", gap: 4 },
   // In the pane the date sits left and the buttons right.
@@ -426,7 +442,7 @@ const styles = StyleSheet.create({
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 64 },
 
   aside: { width: ASIDE_WIDTH, flexGrow: 0 },
-  asideContent: { paddingTop: 50, paddingRight: 16, gap: 12 },
+  asideContent: { paddingLeft: 20, paddingRight: 16, gap: 12 },
   thought: { padding: 18, borderRadius: layout.borderRadius, gap: 6 },
   thoughtLabel: { color: "rgba(255,255,255,0.8)", textAlign: "center" },
   thoughtText: { color: "#FFFFFF", textAlign: "center" },
@@ -444,22 +460,23 @@ const styles = StyleSheet.create({
   practiceLine: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4 },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   practiceText: { lineHeight: 21 },
+  // Matches Today's Daily Tools rows (app/(tabs)/home.tsx toolRowInner/toolIconPip).
   writeRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    gap: 14,
+    paddingHorizontal: 14,
     borderWidth: 1,
-    borderRadius: layout.borderRadius,
+    borderRadius: layout.borderRadiusLarge,
   },
   writeIcon: {
     width: 44,
     height: 44,
-    borderRadius: 9,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
+  writeText: { flex: 1, minWidth: 0, gap: 3, paddingVertical: 16 },
   related: {
     flexDirection: "row",
     alignItems: "center",
