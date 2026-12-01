@@ -81,7 +81,13 @@
         }
       ],
       "expo-status-bar",
-      "./plugins/withFontScaleConfigChange"
+      "./plugins/withFontScaleConfigChange",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Daily Paths uses Face ID to keep your journal private."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

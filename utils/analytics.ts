@@ -41,6 +41,11 @@ export const ANALYTICS_EVENTS = {
   REMINDER_DISABLED: 'reminder_disabled',
   // Notebook
   NOTEBOOK_OPENED: 'notebook_opened',
+  // Journal lock (SPEC §13). No content, only the method on unlock events.
+  JOURNAL_LOCK_ENABLED: 'journal_lock_enabled',
+  JOURNAL_LOCK_DISABLED: 'journal_lock_disabled',
+  JOURNAL_UNLOCK_SUCCEEDED: 'journal_unlock_succeeded',
+  JOURNAL_UNLOCK_FAILED: 'journal_unlock_failed',
   // Journal CRUD
   JOURNAL_ENTRY_CREATED: 'journal_entry_created',
   JOURNAL_ENTRY_VIEWED: 'journal_entry_viewed',

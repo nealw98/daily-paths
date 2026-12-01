@@ -32,6 +32,7 @@ import { PageTitle } from "../../components/ui/PageTitle";
 import { useTabsInRail } from "../../components/layout/SideInsetGuard";
 import { useSubscription } from "../../hooks/useSubscription";
 import { RateAppModal } from "../../components/RateAppModal";
+import { JournalLockSettings } from "../../components/JournalLockSettings";
 
 /** Default theme options (visible to all users) */
 const DEFAULT_THEME_OPTIONS: { id: string; displayName: string; icon?: string }[] = [
@@ -328,6 +329,10 @@ export default function MoreTab() {
           </View>
 
         </View>
+
+        {/* ── Privacy: the journal lock (SPEC §13) ─────── */}
+        <Text allowFontScaling={false} style={[styles.sectionLabel, sectionTitleType, { color: colors.onSurface }]}>Privacy</Text>
+        <JournalLockSettings cardStyle={styles.card} />
 
         {/* ── 3. Support & Share ─────────────────────────── */}
         <Text allowFontScaling={false} style={[styles.sectionLabel, sectionTitleType, { color: colors.onSurface }]}>Your Data</Text>

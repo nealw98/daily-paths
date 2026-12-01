@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { JournalLockGate } from "../components/JournalLockGate";
 import {
   ActivityIndicator,
   Alert,
@@ -37,7 +38,17 @@ async function reloadApp(): Promise<void> {
   }
 }
 
-export default function BackupScreen() {
+/** Backup & Restore exports the journal, so it's behind the journal lock (SPEC §13). */
+export default function BackupRoute() {
+  const router = useRouter();
+  return (
+    <JournalLockGate onClose={() => (router.canGoBack() ? router.back() : router.navigate("/more"))}>
+      <BackupScreen />
+    </JournalLockGate>
+  );
+}
+
+function BackupScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { typography: typ } = useTypography();

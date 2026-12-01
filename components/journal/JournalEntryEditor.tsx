@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback } from "react";
+import { JournalLockGate } from "../JournalLockGate";
 import {
   View,
   Text,
@@ -55,7 +56,7 @@ interface JournalEntryEditorProps {
   navigateToNotebookAfterSave?: boolean;
 }
 
-export const JournalEntryEditor: React.FC<JournalEntryEditorProps> = ({
+const JournalEntryEditorInner: React.FC<JournalEntryEditorProps> = ({
   entryType,
   onSave,
   onCancel,
@@ -1332,3 +1333,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
+
+/**
+ * Every journaling tool on the phone layout (Today, the Reading's pencil,
+ * Speakers, /hub/[type], the Notebook) goes through the journal lock
+ * (SPEC §13). "Not now" leaves like Cancel does.
+ */
+export const JournalEntryEditor: React.FC<JournalEntryEditorProps> = (props) => (
+  <JournalLockGate onClose={props.onCancel}>
+    <JournalEntryEditorInner {...props} />
+  </JournalLockGate>
+);

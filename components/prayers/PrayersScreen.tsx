@@ -38,6 +38,7 @@ import { usePane } from "../layout/PaneContext";
 import { PaneExpandButton } from "../layout/PaneExpandButton";
 import { CONTENT_MAX_FONT_MULTIPLIER } from "../../constants/fontScaling";
 import { TextSizeButton } from "../TextSizeButton";
+import { useJournalLock } from "../../contexts/JournalLockContext";
 import { useTabsInRail } from "../layout/SideInsetGuard";
 
 const BUILTIN_PRAYER_OVERRIDES_KEY = "@daily_paths_builtin_prayer_overrides_v1";
@@ -51,12 +52,15 @@ type BuiltInPrayerOverride = {
 export const PrayersScreen: React.FC = () => {
   const { colors } = useTheme();
   const { typography } = useTypography();
+  const journalLock = useJournalLock();
   const tabsInRail = useTabsInRail();
   const { trackPrayerViewed } = useAnalytics();
   const { prayers: personalPrayers, addPrayer, updatePrayer, deletePrayer } = usePersonalPrayers();
   const { createEntry } = useJournalStorage();
   const [expandedPrayer, setExpandedPrayer] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
+  // A prayer being written stays in state while locked, and shows again on unlock.
+  const addFormOpen = showAddForm && !journalLock.locked;
   const [showJournalPicker, setShowJournalPicker] = useState(false);
   const [journalEntryType, setJournalEntryType] = useState<EntryType | null>(null);
   const [newTitle, setNewTitle] = useState("");
@@ -649,14 +653,16 @@ export const PrayersScreen: React.FC = () => {
         {/* Add New Prayer */}
         <SanctuaryCard
           tone="lowest"
-          style={[styles.prayerSection, showAddForm && styles.prayerSectionNoMargin]}
+          style={[styles.prayerSection, addFormOpen && styles.prayerSectionNoMargin]}
           contentStyle={styles.prayerSectionContent}
           elevated
         >
           <TouchableOpacity
             style={styles.prayerHeader}
-            onPress={() => {
+            onPress={async () => {
               const opening = !showAddForm;
+              // Writing your own prayer is private: unlock first (SPEC §13).
+              if (opening && journalLock.locked && !(await journalLock.unlock())) return;
               setShowAddForm(opening);
               if (!opening) {
                 setNewTitle("");
@@ -690,7 +696,7 @@ export const PrayersScreen: React.FC = () => {
             />
           </TouchableOpacity>
 
-          {showAddForm && (
+          {addFormOpen && (
             <View style={styles.formContainer}>
               <FieldShell style={styles.inputShell}>
                 <TextInput
@@ -715,7 +721,7 @@ export const PrayersScreen: React.FC = () => {
             </View>
           )}
         </SanctuaryCard>
-        {showAddForm && (
+        {addFormOpen && (
           <View style={styles.prayerActionsRow}>
             <TouchableOpacity
               activeOpacity={0.8}
@@ -745,7 +751,29 @@ export const PrayersScreen: React.FC = () => {
             My Prayers
           </Text>
         ) : null}
-        {personalPrayers.map(renderPersonalPrayer)}
+        {/* Your own prayers are private (SPEC §13): one row stands in for them while locked. */}
+        {journalLock.locked ? (
+          personalPrayers.length > 0 ? (
+            <SanctuaryCard tone="lowest" style={styles.prayerSection} contentStyle={styles.prayerSectionContent} elevated>
+              <TouchableOpacity
+                style={styles.prayerHeader}
+                onPress={() => journalLock.unlock()}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Your prayers. Unlock"
+              >
+                <View style={styles.addPrayerLeft}>
+                  <Ionicons name="lock-closed-outline" size={16} color={colors.onSurfaceVariant} style={{ marginRight: 8 }} />
+                  <Text style={[styles.prayerTitle, { color: colors.onSurface, fontFamily: fonts.bodyFamilySemiBold, fontSize: 16 }]}>
+                    Your prayers · <Text style={{ color: colors.secondary }}>Unlock</Text>
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            </SanctuaryCard>
+          ) : null
+        ) : (
+          personalPrayers.map(renderPersonalPrayer)
+        )}
 
         <Text style={[styles.sectionEyebrow, { color: colors.onSurfaceVariant }]}>
           Daily Prayers

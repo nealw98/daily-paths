@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { JournalLockGate } from "../../components/JournalLockGate";
 import { StyleSheet, Alert, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
@@ -22,7 +23,16 @@ import { PaneExpandButton } from "../../components/layout/PaneExpandButton";
 
 type JournalView = "timeline" | "editor" | "detail";
 
+/** The Notebook, behind the journal lock (SPEC §13), as a tab and in Today's pane. */
 export default function JournalTab() {
+  return (
+    <JournalLockGate>
+      <NotebookScreen />
+    </JournalLockGate>
+  );
+}
+
+function NotebookScreen() {
   const { colors } = useTheme();
   const navigation = useNavigation();
   const { trackNotebookOpened, trackEntryViewed } = useAnalytics();

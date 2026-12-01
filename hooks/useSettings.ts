@@ -15,6 +15,8 @@ const SETTINGS_STORAGE_KEY = "daily_paths_settings_v2";
 
 export type TextSize = "extraSmall" | "small" | "medium" | "large" | "extraLarge";
 export type ColorScheme = "light" | "dark" | "system";
+/** How long the app may sit in the background before the journal locks again. */
+export type JournalLockAfter = "immediately" | "1m" | "5m";
 
 export interface AppSettings {
   textSize: TextSize;
@@ -24,6 +26,9 @@ export interface AppSettings {
   colorScheme: ColorScheme;
   dailyReminderEnabled: boolean;
   dailyReminderTime: string; // "HH:MM" in 24-hour format
+  /** Journal lock (SPEC §13): Face ID / Touch ID / passcode on private screens. */
+  journalLockEnabled: boolean;
+  journalLockAfter: JournalLockAfter;
 }
 
 const defaultSettings: AppSettings = {
@@ -32,6 +37,8 @@ const defaultSettings: AppSettings = {
   colorScheme: "light",
   dailyReminderEnabled: false,
   dailyReminderTime: "08:00",
+  journalLockEnabled: false,
+  journalLockAfter: "1m",
 };
 
 interface SettingsContextValue {
@@ -58,6 +65,13 @@ interface SettingsContextValue {
   setDailyReminderEnabled: (enabled: boolean) => Promise<boolean>;
   /** Saves the reminder time and reschedules notifications. */
   setDailyReminderTime: (time: string) => Promise<void>;
+  /**
+   * Saves the journal lock settings. Only JournalLockContext calls this: it
+   * asks for authentication before turning the lock on or off.
+   */
+  setJournalLockSettings: (
+    partial: Partial<Pick<AppSettings, "journalLockEnabled" | "journalLockAfter">>
+  ) => Promise<void>;
 }
 
 function showNotificationsBlockedAlert() {
@@ -255,6 +269,13 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
     [updateSettings]
   );
 
+  const setJournalLockSettings = React.useCallback(
+    async (partial: Partial<Pick<AppSettings, "journalLockEnabled" | "journalLockAfter">>) => {
+      await updateSettings(partial);
+    },
+    [updateSettings]
+  );
+
   const value = React.useMemo<SettingsContextValue>(
     () => ({
       settings,
@@ -266,8 +287,10 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       dailyReminderActive: settings.dailyReminderEnabled && !notificationsBlocked,
       setDailyReminderEnabled,
       setDailyReminderTime,
+      setJournalLockSettings,
     }),
     [
+      setJournalLockSettings,
       settings,
       loading,
       notificationsBlocked,

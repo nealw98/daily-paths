@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialIcons, Ionicons } from "@expo/vector-icons";
 import { fonts, layout, wideType } from "../../constants/theme";
 import { useTheme } from "../../hooks/useTheme";
 import { usePane } from "../layout/PaneContext";
@@ -21,6 +21,7 @@ import type { Prayer } from "../../constants/prayers";
 import { useRememberedState, type PaneMemory } from "../../utils/paneMemory";
 import { CONTENT_MAX_FONT_MULTIPLIER } from "../../constants/fontScaling";
 import { TextSizeButton } from "../TextSizeButton";
+import { useJournalLock } from "../../contexts/JournalLockContext";
 
 /**
  * Prayers in the wide layout (docs/widescreen-2.9/13–15). Left: "Write your
@@ -74,13 +75,17 @@ export function PrayersWide({
   const insets = useSafeAreaInsets();
   // Expanded from Today's Prayers pane: Collapse, top right of the page.
   const pane = usePane();
+  // Your own prayers are private (SPEC §13): while locked they're left out of
+  // the list and the pane, and one row stands in for them.
+  const journalLock = useJournalLock();
+  const locked = journalLock.locked;
 
   const items: Item[] = useMemo(
     () => [
-      ...personalPrayers.map((p) => ({ ...p, kind: "personal" as const })),
+      ...(locked ? [] : personalPrayers.map((p) => ({ ...p, kind: "personal" as const }))),
       ...builtInPrayers.map((p) => ({ ...p, kind: "builtin" as const })),
     ],
-    [personalPrayers, builtInPrayers],
+    [personalPrayers, builtInPrayers, locked],
   );
 
   const [selectedId, setSelectedId] = useRememberedState<string | undefined>(
@@ -110,7 +115,8 @@ export function PrayersWide({
     setMode({ type: "view" });
     onViewed(item);
   };
-  const startWrite = () => {
+  const startWrite = async () => {
+    if (locked && !(await journalLock.unlock())) return;
     setTitle("");
     setText("");
     setMode({ type: "write" });
@@ -170,7 +176,8 @@ export function PrayersWide({
     ) : null;
 
   // --- Two panes ---
-  const writing = mode.type !== "view";
+  // A prayer being written stays in state while locked and shows again on unlock.
+  const writing = mode.type !== "view" && !locked;
   return (
     <KeyboardAvoidingView
       style={[styles.flex, { backgroundColor: colors.surface }]}
@@ -199,13 +206,31 @@ export function PrayersWide({
         </Pressable>
         <View style={styles.flex}>
           <ScrollView style={styles.flex} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+            {locked && personalPrayers.length > 0 ? (
+              <Pressable
+                onPress={() => journalLock.unlock()}
+                accessibilityRole="button"
+                accessibilityLabel="Your prayers. Unlock"
+                style={({ pressed }) => [
+                  styles.listRow,
+                  styles.lockedRow,
+                  { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceContainerHighest, borderWidth: 1 },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Ionicons name="lock-closed-outline" size={16} color={colors.onSurfaceVariant} />
+                <Text style={[wideType.row, { color: colors.onSurface }]}>
+                  Your prayers · <Text style={{ color: colors.secondary }}>Unlock</Text>
+                </Text>
+              </Pressable>
+            ) : null}
             {items.map((item, i) => {
               const isSelected = !writing && item.id === selected?.id;
               const firstBuiltin = item.kind === "builtin" && (i === 0 || items[i - 1].kind === "personal");
               return (
                 <React.Fragment key={item.id}>
                   {/* Headings only when there are prayers of your own to tell apart. */}
-                  {personalPrayers.length > 0 && (i === 0 || firstBuiltin) ? (
+                  {items.some((it) => it.kind === "personal") && (i === 0 || firstBuiltin) ? (
                     <Text style={[wideType.smallCaps, styles.caps, styles.listHeading, { color: colors.onSurfaceVariant }]}>
                       {item.kind === "personal" ? "Your prayers" : "Daily prayers"}
                     </Text>
@@ -363,6 +388,7 @@ const styles = StyleSheet.create({
   list: { gap: 8, paddingBottom: 40 },
   listHeading: { marginTop: 6 },
   listRow: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: layout.borderRadius, gap: 1 },
+  lockedRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 14 },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 50 },
 
   paneColumn: { flexGrow: 1.08, flexBasis: 0, minWidth: 0, paddingTop: 46, gap: 14 },

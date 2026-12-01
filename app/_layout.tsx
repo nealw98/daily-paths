@@ -48,6 +48,7 @@ import { SubscriberToLifetimeModal } from "../components/SubscriberToLifetimeMod
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
 import { AppDateProvider } from "../contexts/AppDateContext";
+import { JournalLockProvider } from "../contexts/JournalLockContext";
 import { ReadingDateProvider } from "../contexts/ReadingDateContext";
 import { SpeakerPlayerProvider } from "../contexts/SpeakerPlayerContext";
 import { useAnalytics } from "../utils/analytics";
@@ -289,6 +290,7 @@ export default function RootLayout() {
   return (
     <KeyboardProvider>
       <SettingsProvider>
+        <JournalLockProvider>
         <AppDateProvider>
           <ReadingDateProvider>
             <SubscriptionProvider>
@@ -305,6 +307,7 @@ export default function RootLayout() {
             <KeyboardDoneBar />
           </ReadingDateProvider>
         </AppDateProvider>
+        </JournalLockProvider>
       </SettingsProvider>
     </KeyboardProvider>
   );

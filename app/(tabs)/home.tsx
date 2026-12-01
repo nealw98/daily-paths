@@ -39,6 +39,7 @@ import { useWideLayout } from "../../hooks/useLayoutMode";
 import { ListDetailLayout } from "../../components/layout/ListDetailLayout";
 import { PaneProvider, type PaneControls } from "../../components/layout/PaneContext";
 import { ToolPane } from "../../components/wide/ToolPane";
+import { useJournalLock } from "../../contexts/JournalLockContext";
 import { SpeakerPane } from "../../components/wide/SpeakerPane";
 import { confirmDiscard, forgetKeptDraft } from "../../components/wide/EntryPane";
 import { usePaneMemory } from "../../utils/paneMemory";
@@ -132,6 +133,7 @@ export default function HomeTab() {
   const { prayers } = usePersonalPrayers();
   const featuredSpeaker = useFeaturedSpeaker(speakers);
   const { entries: journalEntries, createEntry } = useJournalStorage();
+  const journalLock = useJournalLock();
   const [journalEntryType, setJournalEntryType] = useState<EntryType | null>(null);
   const [reflectionImageOverride, setReflectionImageOverride] = useState<number | null>(null);
   const showPreviewControls = isInternalBuild();
@@ -506,7 +508,8 @@ export default function HomeTab() {
         </View>
 
         <CollectionLinkRow
-          metadata={notebookRowMetadata}
+          // Counts and streak only while the journal is open (SPEC §13).
+          metadata={journalLock.locked ? null : notebookRowMetadata}
           linkLabel="Open your notebook →"
           onPress={() => (wide ? selectPane({ kind: "notebook" }) : router.push("/(tabs)/journal"))}
           style={[

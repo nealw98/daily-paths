@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useRef } from "react";
+import { JournalLockGate } from "../JournalLockGate";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -29,7 +30,16 @@ type View_ = "entry" | "past";
 const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
-export function ToolPane({ entryType, memory }: { entryType: EntryType; memory?: PaneMemory }) {
+/** The journaling tools on wide layouts, behind the journal lock (SPEC §13). */
+export function ToolPane(props: { entryType: EntryType; memory?: PaneMemory }) {
+  return (
+    <JournalLockGate>
+      <ToolPaneInner {...props} />
+    </JournalLockGate>
+  );
+}
+
+function ToolPaneInner({ entryType, memory }: { entryType: EntryType; memory?: PaneMemory }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
