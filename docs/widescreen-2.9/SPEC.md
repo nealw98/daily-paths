@@ -212,13 +212,14 @@ This replaces the Today, Reading and journaling-hub parts of sections 4 and 5 fo
 - **Prayers:** Expand from Today's Prayers pane shows the Prayers tab's two-column layout in place, with Collapse at the top right.
 - **Speakers:** Expand from Today's speaker pane shows the Speakers tab's list and player side by side in place, with Collapse at the top right.
 - **Journaling tools:** expand as currently coded (on hold).
-- Expanded or not is remembered for each item while the app is open. The Notebook pane's Expand switches to the Notebook tab instead of expanding in place. The separate Prayers expand in sections 5 and 16–17 is gone.
+- Expanded or not is remembered for each item while the app is open, until Today is pressed: pressing Today on the rail always returns to the Today list and collapses the item in view (see "Tabs from the rail"). The Notebook pane's Expand switches to the Notebook tab instead of expanding in place. The separate Prayers expand in sections 5 and 16–17 is gone.
 
 ### Tabs from the rail
 - Notebook, Speakers, Prayers and Settings keep their two-page layouts. Prayers opened from the rail is the same two-column layout that Expand shows.
 - **The rail presses tabs like the bottom tab bar.** The rail emits the same "tabPress" event through `components/navigation/tabNavBridge.ts`, so:
   - a journal entry with unsaved text asks to save or discard before leaving, including when you press Today
   - re-pressing Notebook or Speakers returns to their lists
+  - pressing Today, from any tab or while on Today, returns to the Today list; an expanded Reading, Prayers or Speakers collapses (before, Today reopened the expanded pane and only its Collapse button got out)
 - **No "‹ Back" in the new-entry journal editor while the tabs are on the side.** This covers the full-screen entry screens and a new entry inside Today's Notebook pane. You leave an entry through the rail, which runs the same save / discard check. Phones keep their Back.
 
 ### Teal rail

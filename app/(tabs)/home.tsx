@@ -12,7 +12,7 @@ import {
   Platform,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons, MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
 import Svg, { Circle } from "react-native-svg";
@@ -308,6 +308,22 @@ export default function HomeTab() {
       router.navigate("/(tabs)/journal");
     }
   }, [paneItem, router]);
+  // Pressing Today (the rail or the tab bar) always comes back to the Today
+  // list: an expanded Reading, Prayers or Speakers collapses, as re-pressing
+  // Notebook or Speakers returns to their lists. Without this, Today kept
+  // reopening the expanded pane and only its Collapse button got out.
+  const navigation = useNavigation();
+  const paneKindRef = useRef(paneItem.kind);
+  paneKindRef.current = paneItem.kind;
+  useEffect(() => {
+    const unsubscribe = navigation.addListener("tabPress" as never, () => {
+      const kind = paneKindRef.current;
+      if (kind === "reading" || kind === "prayers" || kind === "speaker") {
+        setExpandedKinds((e) => (e[kind] ? { ...e, [kind]: false } : e));
+      }
+    });
+    return unsubscribe;
+  }, [navigation]);
   const paneControls = useMemo<PaneControls>(
     () => ({
       close: closePane,
