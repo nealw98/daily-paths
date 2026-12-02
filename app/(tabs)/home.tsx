@@ -15,7 +15,6 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useNavigation, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons, MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
-import Svg, { Circle } from "react-native-svg";
 import { useTheme } from "../../hooks/useTheme";
 import { useTypography } from "../../hooks/useTypography";
 import { useSettings, getTextSizeMetrics } from "../../hooks/useSettings";
@@ -95,17 +94,6 @@ const REFLECTION_IMAGE_BY_NUMBER: Record<number, any> = REFLECTION_IMAGE_KEYS.re
 // QA-only: pin the home hero image for App Store screenshots. Value is the
 // image number from the filename (e.g. "33" for reflections-33.webp).
 export const QA_REFLECTION_IMAGE_OVERRIDE_KEY = "qa:reflection-image-override";
-
-// Speaker card ripple decoration: 6 concentric circles emanating from the
-// top-right corner, behind the title/label. Radii spaced 30px apart.
-const SPEAKER_RIPPLES = [
-  { r: 50, opacity: 0.45 },
-  { r: 80, opacity: 0.32 },
-  { r: 110, opacity: 0.22 },
-  { r: 140, opacity: 0.15 },
-  { r: 170, opacity: 0.1 },
-  { r: 200, opacity: 0.06 },
-];
 
 function getReflectionImageForDate(date: Date) {
   // Local-calendar day-of-year (1-366, with Feb 29 stably pinned to slot 60
@@ -259,6 +247,25 @@ export default function HomeTab() {
       cardToUtility: Math.round(lh * 0.35),      // last card → quiet utility row
     };
   }, [typography.body.lineHeight]);
+
+  // Featured Speaker card (SPEC §10): the title and description follow the
+  // Text Size setting; the band, name line and Listen stay fixed.
+  const speakerCardType = useMemo(() => {
+    const scale = typography.body.fontSize / textMetrics.bodyFontSize;
+    return {
+      title: {
+        fontFamily: fonts.cormorantGaramondSemiBold,
+        fontSize: Math.round(24 * scale),
+        lineHeight: Math.round(29 * scale),
+      },
+      description: {
+        fontFamily: fonts.bodyFamily,
+        fontSize: Math.round(16 * scale),
+        lineHeight: Math.round(24 * scale),
+        marginTop: 10,
+      },
+    };
+  }, [typography.body.fontSize, textMetrics.bodyFontSize]);
 
   const readMoreType = useMemo(
     () => ({
@@ -503,8 +510,8 @@ export default function HomeTab() {
                   isOpen("tool", cat.id) && selectedOutline,
                 ]}
               >
-                <View style={[styles.toolIconPip, { backgroundColor: colors.secondary }]}>
-                  <Ionicons name={cat.icon as any} size={22} color={colors.onSecondary} />
+                <View style={[styles.toolIconBlock, { backgroundColor: colors.secondary }]}>
+                  <Ionicons name={cat.icon as any} size={32} color={colors.onSecondary} />
                 </View>
                 <View style={styles.toolText}>
                   <Text style={[notebookLabelType, { color: colors.onSurface }]}>
@@ -562,8 +569,8 @@ export default function HomeTab() {
                 isOpen("prayers") && selectedOutline,
               ]}
             >
-              <View style={[styles.toolIconPip, { backgroundColor: colors.secondary }]}>
-                <MaterialCommunityIcons name="hands-pray" size={22} color={colors.onSecondary} />
+              <View style={[styles.toolIconBlock, { backgroundColor: colors.secondary }]}>
+                <MaterialCommunityIcons name="hands-pray" size={32} color={colors.onSecondary} />
               </View>
               <View style={styles.toolText}>
                 <Text style={[notebookLabelType, { color: colors.onSurface }]}>
@@ -596,86 +603,42 @@ export default function HomeTab() {
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={() => openSpeaker(featuredSpeaker)}
-            style={styles.heroWrapper}
+            style={styles.speakerCardWrapper}
+            accessibilityRole="button"
+            accessibilityLabel={`Featured speaker: ${featuredSpeaker.title}, by ${featuredSpeaker.speaker}. Opens the player.`}
             accessibilityState={{ selected: isOpen("speaker") }}
           >
-            <View style={[styles.heroClip, isOpen("speaker") && selectedOutline]}>
-              <View style={[styles.heroTopTeal, { backgroundColor: colors.secondary }]}>
-                <Svg
-                  width={400}
-                  height={400}
-                  viewBox="0 0 400 400"
-                  style={styles.heroRipples}
-                  pointerEvents="none"
-                >
-                  {SPEAKER_RIPPLES.map(({ r, opacity }) => (
-                    <Circle
-                      key={r}
-                      cx={200}
-                      cy={200}
-                      r={r}
-                      stroke="#FFFFFF"
-                      strokeWidth={0.75}
-                      fill="none"
-                      opacity={opacity}
-                    />
-                  ))}
-                </Svg>
-                <View style={styles.heroTealContent}>
-                  <View style={styles.heroIconRow}>
-                    <MaterialIcons name="record-voice-over" size={18} color="#FFFFFFCC" />
-                    <Text style={[heroLabelType, { color: "#FFFFFFBB" }]}>
-                      Featured Speaker
-                    </Text>
-                  </View>
-                  <Text style={[styles.heroTitleLayout, heroTitleType, { color: "#FFFFFF" }]}>
-                    {featuredSpeaker.title}
-                  </Text>
-                </View>
+            <View
+              style={[
+                styles.speakerCard,
+                { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceContainerHighest },
+                isOpen("speaker") && selectedOutline,
+              ]}
+            >
+              <View style={[styles.speakerBand, { backgroundColor: colors.secondary }]}>
+                <MaterialIcons name="record-voice-over" size={15} color={colors.onSecondary} />
+                <Text style={[styles.speakerBandLabel, { color: colors.onSecondary }]}>FEATURED SPEAKER</Text>
               </View>
-
-              <View style={[styles.heroBottom, { backgroundColor: colors.surfaceContainerLowest }]}>
-                {featuredSpeaker.quote ? (
-                  <>
-                    <View style={styles.speakerQuoteRow}>
-                      <Text style={[styles.speakerQuoteGlyph, { color: colors.outlineVariant }]}>
-                        {"“"}
-                      </Text>
-                      <Text
-                        style={[
-                          ...notebookTagType,
-                          styles.speakerQuoteText,
-                          {
-                            color: colors.onSurface,
-                            fontFamily: fonts.loraRegular,
-                            fontSize: typography.body.fontSize - 2,
-                            lineHeight: Math.round(
-                              (typography.body.fontSize - 2) *
-                                (typography.body.lineHeight / typography.body.fontSize)
-                            ),
-                          },
-                        ]}
-                        numberOfLines={3}
-                      >
-                        {featuredSpeaker.quote.replace(/^["“”'‘’]+|["“”'‘’]+$/g, "").trim()}
-                      </Text>
-                    </View>
-                    <View style={[styles.speakerDivider, { backgroundColor: colors.outlineVariant }]} />
-                  </>
-                ) : null}
-                <View style={styles.speakerListenRow}>
-                  <Text
-                    style={[styles.speakerNameText, { color: colors.onSurface }]}
-                    numberOfLines={1}
-                  >
-                    {featuredSpeaker.speaker}
-                  </Text>
-                  <View style={styles.speakerListenCta}>
-                    <Ionicons name="play" size={20} color={colors.accent} />
-                    <Text style={[readMoreType, { color: colors.accent }]}>
-                      Listen
+              <View style={styles.speakerBody}>
+                <Text style={[speakerCardType.title, { color: colors.onSurface }]}>
+                  {featuredSpeaker.title}
+                </Text>
+                <Text style={[styles.speakerNameLine, { color: colors.onSurface }]}>
+                  {featuredSpeaker.speaker}
+                  {featuredSpeaker.hometown?.trim() ? (
+                    <Text style={[styles.speakerHometown, { color: colors.onSurfaceVariant }]}>
+                      {` · ${featuredSpeaker.hometown.trim()}`}
                     </Text>
-                  </View>
+                  ) : null}
+                </Text>
+                {featuredSpeaker.subtitle?.trim() ? (
+                  <Text style={[speakerCardType.description, { color: colors.onSurfaceVariant }]}>
+                    {featuredSpeaker.subtitle.trim()}
+                  </Text>
+                ) : null}
+                <View style={styles.speakerListenLink}>
+                  <Ionicons name="play" size={12} color={colors.accent} />
+                  <Text style={[readMoreType, { color: colors.accent }]}>Listen</Text>
                 </View>
               </View>
             </View>
@@ -884,16 +847,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: layout.borderRadiusLarge,
     borderTopRightRadius: layout.borderRadiusLarge,
   },
-  heroTopTeal: {
-    borderTopLeftRadius: layout.borderRadiusLarge,
-    borderTopRightRadius: layout.borderRadiusLarge,
-    overflow: "hidden",
-  },
-  heroRipples: {
-    position: "absolute",
-    right: -200,
-    top: -200,
-  },
   heroSpacer: {
     flex: 1,
   },
@@ -901,9 +854,6 @@ const styles = StyleSheet.create({
     padding: layout.spacing.lgPlus,
     paddingTop: layout.spacing.xxl,
     paddingBottom: layout.spacing.md,
-  },
-  heroTealContent: {
-    padding: layout.spacing.lgPlus,
   },
   heroBottom: {
     padding: layout.spacing.lgPlus,
@@ -939,24 +889,25 @@ const styles = StyleSheet.create({
   toolsList: {
     paddingHorizontal: layout.spacing.md,
   },
-  // Tool and prayer rows: a small rounded teal pip, a thin border and a teal
-  // chevron (SPEC §10). The row open in the wide Today's pane gets a 1.5pt
-  // teal outline.
+  // Tool and prayer rows, "Step 1" (SPEC §10): an 88pt teal block the full
+  // height of the card, touching its left edge (the card's overflow clip
+  // rounds its left corners), and a teal chevron. The row open in the wide
+  // Today's pane gets a 1.5pt teal outline.
   toolRow: {
     borderRadius: layout.borderRadiusLarge,
   },
   toolRowInner: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: 16,
     borderWidth: 1,
     borderRadius: layout.borderRadiusLarge,
-    paddingHorizontal: 14,
+    overflow: "hidden",
+    paddingRight: 14,
   },
-  toolIconPip: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+  toolIconBlock: {
+    width: 88,
+    alignSelf: "stretch",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1009,44 +960,48 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
-  // Speaker
-  speakerQuoteRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: layout.spacing.sm,
+  // Featured Speaker card (SPEC §10): slim teal band, white body.
+  speakerCardWrapper: {
+    marginHorizontal: layout.spacing.md,
+    borderRadius: layout.borderRadiusLarge,
   },
-  speakerQuoteGlyph: {
-    fontFamily: fonts.cormorantGaramondMedium,
-    fontSize: 44,
-    lineHeight: 44,
-    marginTop: -4,
+  speakerCard: {
+    borderWidth: 1,
+    borderRadius: layout.borderRadiusLarge,
+    overflow: "hidden",
   },
-  speakerQuoteText: {
-    flex: 1,
-    textAlign: "left",
-  },
-  speakerDivider: {
-    height: StyleSheet.hairlineWidth,
-    marginTop: 16,
-  },
-  speakerListenRow: {
+  speakerBand: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: layout.spacing.sm,
-    marginTop: 12,
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
   },
-  speakerNameText: {
-    flex: 1,
-    minWidth: 0,
+  speakerBandLabel: {
     fontFamily: fonts.bodyFamilySemiBold,
-    fontSize: 17,
-    lineHeight: 22,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 1.2,
   },
-  speakerListenCta: {
+  speakerBody: {
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 18,
+  },
+  speakerNameLine: {
+    fontFamily: fonts.bodyFamilySemiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 6,
+  },
+  speakerHometown: {
+    fontFamily: fonts.bodyFamily,
+  },
+  speakerListenLink: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 2,
+    gap: 6,
+    marginTop: 12,
   },
   // Utility link rows — marginTop comes from sectionRhythm (dynamic).
   notebookLinkRow: {},
