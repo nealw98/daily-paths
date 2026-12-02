@@ -144,21 +144,127 @@ Show onboarding and the paywall as a centered window, not stretched full width.
 - The Nov 19 bug fixes already went out as an over-the-air update, so they're in the code.
 - **Age assurance for Texas SB 2420: on hold.** Don't build it during the wide-screen work. Neal will start it separately once the wide-screen build is done, before 2.9 is submitted. Spec: `docs/age-assurance/SPEC.md`.
 
-## 10. Phone change: Today's four journaling buttons
+## 10. Row style: "Step 1" — same teal block, slimmer (updated Dec 2)
 
-The phone Today screen (`app/(tabs)/home.tsx`, the Daily Tools list) switches to the same row style as the wide Today screen (mock-up 01), so phone and wide layouts match.
+Neal's users need gradual change, so the rows keep their familiar **full-height teal block** and only get slimmer and tidier. This **replaces the 44pt inset tile** built earlier. The inset tile looked too small and too big a change. It may come back in a later release as a 64pt tile, but not in 2.9.
 
-| Before (phone today) | After |
+### The row
+| Part | Step 1 |
 |---|---|
-| Large solid pip with a 38pt filled white icon | **44pt rounded tile** (12pt corners), `colors.secondary` fill, **22pt white outline glyph** centered |
-| Title, 2-line description, then an "Open ›" link | **Title** (Manrope 16/600) and a **one-line description** (Manrope 14, `onSurfaceVariant`, `numberOfLines={1}`) |
-| — | A single **chevron ›** at the right edge in `colors.accent`, vertically centered. No "Open" text |
+| Icon block | Full card height (`alignSelf: "stretch"`), **88pt wide**, `colors.secondary` fill. Left corners follow the card's radius, right corners square, as before. |
+| Glyph | White (`colors.onSecondary`), **32pt**, centered in the block. Same icons as today. |
+| Text | Title, then the description (up to 2 lines), 16pt gap from the block. Sizes and fonts as the original phone rows; labels stay fixed per section 12. |
+| Right edge | A single **chevron ›** (`colors.secondary`, 22pt), vertically centered. **No "Open ›" text.** |
+| Card | The existing card: `surfaceContainerLowest` background, 1pt `surfaceContainerHighest` border, `borderRadiusLarge`, `overflow: "hidden"` so the block follows the corners. No horizontal padding on the left (the block touches the edge); 14pt on the right. |
 
-- **Same for all four:** Journal, Gratitude, Spot Check, Nightly Review. Keep the icons from `JOURNAL_CATEGORIES`, using the outline variants of the Ionicons.
-- **Row card:** keep the existing card (`surfaceContainerLowest`, `mist` border) with 14pt padding and a 14pt gap between the tile and the text.
-- **Tap behavior stays the same:** it opens the entry editor for that type.
-- **Dark mode:** use the theme tokens, not the hex values from the mock-up.
-- Leave the "Daily Tools" heading and the "Open your notebook →" link on the phone as they are. Only the rows change.
+### Where it applies (all layouts: iPhone, Duo cover, open Duo upright and sideways, iPad)
+1. **Today → Daily Tools:** Journal, Gratitude, Spot Check, Nightly Review (`toolIconPip` / `toolRowInner` in `app/(tabs)/home.tsx`).
+2. **Today → "Your Prayers" row:** same style, hands-pray glyph.
+3. **Speakers list rows: NOT this style.** Speakers gets its own "listening list" design, below. Don't apply the teal block to `SpeakersBrowse.tsx`.
+
+### Speakers list: a listening list (Dec 2)
+Speakers is a library people browse to pick what to hear, so the talk leads. The solid block and play pip go. This is a deliberate, bigger change; Neal chose to modernize here. It applies everywhere the list appears: the Speakers tab on the phone, the list beside the player on wide screens, and the list inside Today's pane.
+
+**The card** (white card, 1pt `surfaceContainerHighest` border, `borderRadiusLarge`, 16–18pt padding):
+- **Status line (only when relevant)**, Manrope 12/600:
+  - playing: "NOW PLAYING · 23 min left", with the small `EqualizerBars` in front, in `colors.secondary`
+  - paused: "PAUSED · 31 min left", in `onSurfaceVariant`
+  - started earlier but not loaded: "31 min left"
+  - finished: "LISTENED"
+  - never played: no status line
+- **Talk title**, Cormorant Garamond 21/600, up to 2 lines. This is the first thing you read.
+- **Speaker and hometown:** "Lou Ann T. · Payson, AZ". The name is Manrope 14/600 `onSurface`; the hometown is regular weight `onSurfaceVariant`.
+- **No meeting and no date** on the card (Dec 2). Not every talk has them, and the dates span only 2023–2026, so they add little.
+- **Labels row** (small rounded chips, only those that apply):
+  - **Downloaded**, with a small download icon (`colors.secondary` on a light tint)
+  - **New**: the talk was added in the **last 30 days** (`created_at`) **and this person hasn't played any of it yet** (no saved progress). Once they play it, "New" goes away and the status line or progress line takes over. Neal uploads irregularly, sometimes months apart, so a 30-day window keeps new talks visible long enough for people who open Speakers only now and then. Put the rule in one shared helper (for example `isNewSpeaker(speaker, progress)`).
+  - **Today's Speakers row** uses the same helper. Its "N new this week" label becomes **"N new"**, counting talks that are new by this rule, and it's hidden when the count is 0.
+  - **E**, for explicit (`colors.danger` on a light tint)
+- **One round play / pause button** on the right, 44pt, vertically centered:
+  - not playing: a 1.5pt `colors.secondary` outline with a teal play triangle; it starts the talk or resumes where they left off
+  - playing: a solid `colors.secondary` circle with a white pause icon
+  - it plays or pauses **without opening the player**
+- **Progress line:** a 3pt line along the card's bottom edge for talks that have been started, filled in `colors.secondary` up to the saved position. No line for unplayed talks.
+- **Tap anywhere else** on the card to open the player (as today).
+- **Selected on wide screens** (the talk open in the player beside the list): the 1.5pt `colors.secondary` outline.
+
+**No talk length is shown.** Most talks are about an hour. "Min left", "Listened" and the progress line come from the progress the app already saves for each talk (`saveSpeakerProgress`: position, duration, finished flag). Nothing new is stored, and nothing is added to Supabase.
+
+**Everything else stays in the player:** skip, speed, download and the quote. (The player has no share button and doesn't show themes; none is added in 2.9.)
+
+**The playing state follows the shared audio provider,** so the card is right whether the talk was started from the list, the player, Today's pane or the lock-screen controls.
+
+### Search and the New filter above the list (Dec 2)
+- **Keep the search bar** above the list, everywhere the list appears. **Remove the sort button** (see "Order and the New filter").
+- **Fuzzy search.** Today it matches only the speaker's name, and only exactly. Change it to:
+  - search the **talk title, speaker name, hometown, description (`subtitle`) and themes (`core_themes`)**. Themes aren't shown on cards, but searching them lets people find a topic like "detachment"
+  - **forgive typos and partial words** ("detachmnt", "velta", "seatle" still find the talk), ignoring case and accents
+  - use **Fuse.js** (small, JavaScript only, so it can ship over the air). Weight the title and name highest, then themes and hometown, then the description; start with a threshold around 0.35, `ignoreLocation: true`, and tune it on the 41 real talks so loose description matches don't flood the results
+  - **while searching, show results best match first**; A–Z order returns when the search is cleared
+  - the existing "No speakers found / Try adjusting your search terms." empty state stays
+- **Order and the New filter:**
+  - **The list is always A–Z by speaker name.** There's no sort choice, so remove the sort button and `SortSheet.tsx` (and any saved sort setting). The talk `date` isn't used anywhere in the list.
+  - **An "All | New · 3" switch** (a two-part segmented control) sits just under the search bar, full width. Mock: `speakers-new-filter.png` in this folder, option B. **All** is selected by default: every talk, A–Z. **New** shows only talks with the New label (the `isNewSpeaker` rule), newest upload first. The selected half is a white pill on a light `surfaceContainerHigh` track; labels Manrope 14/600.
+  - **The switch is hidden when no talk is new**, and it goes back to All if the last new talk gets played.
+  - **Search starts from every talk.** As soon as someone types in the search bar, the switch moves to All, so results include every matching talk. They can then tap **New** to narrow those results to new talks only (best match first), and tap All to widen again. Clearing the search leaves the switch where it is. While searching, the New count shows how many of the results are new, and the switch stays visible if any result is new.
+  - The switch resets to All when the Speakers tab is opened fresh, so the full library is the default view.
+
+### Today's Featured Speaker card (Dec 2)
+The big teal top with the ripples and the white quote box goes. The card becomes a slim teal band over a white body that leads with the talk and its description. This is a deliberate change, like the Speakers list. Code: `app/(tabs)/home.tsx`, the `featuredSpeaker` block (`heroTopTeal`, `heroBottom`).
+
+**The card** (one card, `borderRadiusLarge`, the same white surface and border as the Speakers list cards):
+- **Teal band** across the top, `colors.secondary`, about 10pt top and bottom padding. A small mic icon (the current `record-voice-over` is fine, about 15pt) and "FEATURED SPEAKER" in Manrope 12/600 caps, letter spacing about 1.2, white. **No ripples** (remove `SPEAKER_RIPPLES` and its `Svg` here).
+- **White body**, 16–18pt padding:
+  - **Talk title**, Cormorant Garamond 24/600, `onSurface`, wraps as needed (no line limit).
+  - **Speaker and hometown:** "Velta S. · Loveland, CO". The name is Manrope 14/600 `onSurface`; " · hometown" is regular weight `onSurfaceVariant`. Leave off " · hometown" if it's empty.
+  - **The description** (the `subtitle` field), Manrope at body size, `onSurfaceVariant`, about 1.5 line height. **Show all of it; no `numberOfLines`.** Descriptions run 113–193 characters, which is 3 to 5 lines on a phone, so the card's height changes by about 2 lines from talk to talk. That's fine; it's the last item on Today. If a talk has no description, the card simply ends after the name line, with Listen below.
+  - **"▶ Listen"** as a small text link under the description, about 12pt above it, left-aligned. Keep the current Listen styling (`readMoreType`, `colors.accent`), with a smaller play icon (about 12pt) so it reads like "Explore all speakers →", not like a button. **No filled or outlined button.**
+- **The quote no longer appears on Today.** It stays in the player.
+- **The whole card stays one tap target** (the existing `TouchableOpacity` → `openSpeaker`): tapping anywhere, including "Listen", opens the player with the full description, quote and controls. Listen does **not** start playback by itself. On wide screens it opens in the right pane as today.
+- **Selected on wide screens:** keep the 1.5pt `colors.secondary` outline (`selectedOutline`) around the whole card, including the band.
+- **The "Explore all speakers →" row** below stays; its label follows the "N new" rule above.
+- **Accessibility:** one label for the card, like "Featured speaker: It's Okay to Love an Alcoholic, by Velta S. Opens the player."
+- **Text size (section 12):** the title and description follow the content text size; the band label, name line and Listen stay UI size.
+
+### Speaker player (Dec 2)
+Same parts and same order, matched to the new cards and a little smaller. Code: `components/speakers/SpeakerDetail.tsx` (used by the Speakers tab, `SpeakersWide` and `SpeakerPane`). Mock: `speaker-player.png` in this folder ("Proposed").
+
+**Order (unchanged):** title, name · hometown, description, quote card, player card.
+
+- **Title:** Cormorant Garamond 28/600, `onSurface` (was Lora 30 regular in `primaryContainer`). Fixed size; it doesn't follow the Text Size setting.
+- **Name · hometown:** same style as the cards: name Manrope 14/600 `onSurface`, " · hometown" regular `onSurfaceVariant`. Use "·", not "•". Fixed size.
+- **No meeting, no date.** Remove the bottom meta row (the uppercase date). **Explicit** talks show a small "EXPLICIT" tag (current style) on the name line's right, or just under it if it doesn't fit.
+- **Description:** as now (Manrope, `onSurface`), about 16pt at the default size. It follows the Text Size setting.
+- **Quote card:** stays above the player, same style. It follows the Text Size setting. It's a teaser and a relatable moment, so it stays where people read it before pressing play.
+- **Player card, smaller:**
+  - keep Stop (left) and Download (right) on the top row, the progress bar, the times, skip back 15 / forward 30, and the play/pause button at its current size
+  - **replace the row of four speed pills with one "1×" button** on the left of the transport row (with a matching empty space on the right so play stays centered). It shows the current speed ("1×", "1.25×"…). **Tapping it opens a small menu** listing 0.75×, 1×, 1.25× and 1.5×, with the current one checked, the way Apple Podcasts does. It doesn't step through speeds on each tap.
+  - slightly less padding: about 12pt top, 14pt bottom, 16pt sides
+  - 16pt gap between the quote card and the player card
+- **Theme colors:** replace the hard-coded `#dfe8e4` player fill and `#c5dedd` borders with theme tokens. Keep today's look in the default (Ocean) light theme; other color themes and dark follow their own tokens.
+- **Text size (section 12):** the description and quote follow the setting. The title, name line, Stop/Download, times, skip labels and the speed button stay fixed. (Today the name line scales and the title doesn't; flip that.)
+- Loading, error ("Playback stopped. Tap to resume…") and download-progress states keep their current behavior inside the smaller card.
+
+### Details per place
+- **Selected item on wide screens:** keep the 1.5pt `colors.secondary` outline around the whole card (the block stays as is). Check that the outline isn't hidden where it meets the block.
+- **Today's left pane on wide (about 380pt):** with an 88pt block the text column is about 250pt. Descriptions may wrap to 2 lines; that's fine. Keep `numberOfLines={2}`.
+- **Dark mode and other themes:** use the tokens above. The block follows each theme's `colors.secondary`.
+
+### Not changed by this (they keep their own styles)
+- The Notebook's "Would you like to add?" entry picker, which uses colored icons per entry type
+- Settings rows
+- The "Open your notebook →" link row
+- The Prayers page list
+- The reflection card (the Featured Speaker card is redesigned above)
+
+### Test
+- iPhone, Duo cover, open Duo upright and sideways, and iPad portrait and landscape, in Light, Dark and one other theme.
+- The block has rounded left corners, square right ones, and reaches the full card height on every row (Today tools, Your Prayers).
+- The wide selected outline is fully visible.
+- **Featured Speaker card:** check a short (Robin G., "I Was the Chaos") and a long description (Velta S., "It's Okay to Love an Alcoholic") on iPhone, the Duo cover and Today's wide pane: the full description shows, nothing is cut off, Listen sits under it, and tapping anywhere opens the player. The selected outline shows on wide.
+- **Search:** "detachment", "detachmnt", "velta", "seatle" and a word from a description each find the right talk; clearing the search returns to A–Z. The All | New switch shows the right count, New shows only new talks, typing a search moves it to All, tapping New then narrows the search results, and it is hidden when nothing is new.
+- **Player:** the longest description (Velta S.) on a small iPhone shows the play button without scrolling at the default text size. The speed menu sets each speed and shows the check on the current one. Other color themes and dark show theme colors, not the old mint.
+- **Speakers list:** a never-played, a playing, a paused, a part-listened and a finished talk each show the right status line, button and progress line. Pausing from the list doesn't open the player. Labels wrap cleanly with a two-line title, on the phone and in Today's narrow pane.
 
 ## 11. Wide Today, Reading, rail and panes: as built (updated Nov 30)
 
@@ -168,7 +274,7 @@ This replaces the Today, Reading and journaling-hub parts of sections 4 and 5 fo
 - **Left pane (about 380pt):** the phone Today screen, scrolling on its own:
   - greeting
   - reflection card
-  - Daily Tools rows (section 10 style)
+  - Daily Tools rows (section 10, Step 1 style)
   - "Open your notebook →"
   - Prayers card
   - Featured speaker card
