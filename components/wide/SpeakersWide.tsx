@@ -7,6 +7,7 @@ import { useTheme } from "../../hooks/useTheme";
 import { usePane } from "../layout/PaneContext";
 import { PaneExpandButton } from "../layout/PaneExpandButton";
 import { useFeaturedSpeaker } from "../../hooks/useFeaturedSpeaker";
+import { useSpeakerPlayer } from "../../contexts/SpeakerPlayerContext";
 import type { AudioPlayer } from "../../hooks/useAudioPlayer";
 import type { Speaker } from "../../types/speakers";
 import { SpeakersBrowse } from "../speakers/SpeakersBrowse";
@@ -14,7 +15,7 @@ import { SpeakerDetail } from "../speakers/SpeakerDetail";
 
 /**
  * Speakers in the wide layout (docs/widescreen-2.9/03): the phone list on
- * the left (search, sort, play icon in each card); the phone player for
+ * the left (search, the All | New switch, play / pause on each card); the phone player for
  * the open talk on the right. With no talk open, the right side suggests
  * the featured speaker rather than opening one by itself, because opening
  * a talk loads its audio and would interrupt anything already playing.
@@ -55,6 +56,7 @@ export function SpeakersWide({
   // Expanded from Today's speaker pane: Collapse, top right of the page.
   const pane = usePane();
   const featured = useFeaturedSpeaker(speakers);
+  const { toggleSpeaker } = useSpeakerPlayer();
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface, paddingTop: insets.top + 6 }]}>
@@ -71,9 +73,12 @@ export function SpeakersWide({
           onSelectSpeaker={onSelectSpeaker}
           onRefresh={onRefresh}
           downloadedIds={downloadedIds}
-          nowPlayingSpeakerId={nowPlayingSpeakerId}
-          isPlaying={player.isPlaying}
           selectedSpeakerId={selectedSpeaker?.id ?? null}
+          // The player sits beside the list here, so a talk started from the
+          // list opens in it; pausing or resuming the loaded talk stays put.
+          onPlayPress={(s) =>
+            s.id === nowPlayingSpeakerId && player.isLoaded ? toggleSpeaker(s) : onSelectSpeaker(s, true)
+          }
         />
       </View>
 

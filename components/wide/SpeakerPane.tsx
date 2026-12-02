@@ -86,8 +86,6 @@ export function SpeakerPane({
             error={error}
             onRefresh={refresh}
             downloadedIds={downloadedIds}
-            nowPlayingSpeakerId={player.isLoaded ? nowPlaying?.id ?? null : null}
-            isPlaying={player.isPlaying}
             onSelectSpeaker={(s, play) => {
               setAutoPlay(play);
               setShown(s);

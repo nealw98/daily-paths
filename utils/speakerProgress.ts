@@ -70,3 +70,28 @@ export async function clearSpeakerProgress(
   delete map[speakerId];
   await writeMap(map);
 }
+
+// ─── Listening state shared by the Speakers list and Today ────────────────
+
+/** A talk counts as "New" for this long after it was uploaded (SPEC §10). */
+export const NEW_SPEAKER_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** The person has played some of this talk (opening it without playing doesn't count). */
+export function hasStartedSpeaker(progress: SpeakerProgress | null | undefined): boolean {
+  return !!progress && (progress.didFinish || progress.positionMs > 0);
+}
+
+/**
+ * The "New" rule (SPEC §10): uploaded (`created_at`) in the last 30 days and
+ * not played yet. Used by the Speakers list label and filter and by Today's
+ * "N new" label, so they always agree.
+ */
+export function isNewSpeaker(
+  speaker: { created_at?: string | null },
+  progress: SpeakerProgress | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (hasStartedSpeaker(progress)) return false;
+  const ts = speaker.created_at ? Date.parse(speaker.created_at) : NaN;
+  return !Number.isNaN(ts) && now - ts <= NEW_SPEAKER_WINDOW_MS;
+}

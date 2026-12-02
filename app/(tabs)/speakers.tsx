@@ -236,8 +236,6 @@ export default function SpeakersTab() {
         onSelectSpeaker={handleSelectSpeaker}
         onRefresh={refresh}
         downloadedIds={downloadedIds}
-        nowPlayingSpeakerId={player.isLoaded ? nowPlaying?.id ?? null : null}
-        isPlaying={player.isPlaying}
       />
       <JournalCategoryPicker
         visible={showJournalPicker}

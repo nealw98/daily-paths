@@ -1,43 +1,86 @@
-import React, { useState, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
   TextInput,
   FlatList,
+  Pressable,
   TouchableOpacity,
   StyleSheet,
   RefreshControl,
   ActivityIndicator,
 } from "react-native";
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "expo-router";
+import Fuse from "fuse.js";
 import { useTheme } from "../../hooks/useTheme";
-import { useSettings, getTextSizeMetrics } from "../../hooks/useSettings";
-import { useTypography } from "../../hooks/useTypography";
-import { fonts, layout, rule, typography } from "../../constants/theme";
+import { fonts, layout, typography } from "../../constants/theme";
 import type { Speaker } from "../../types/speakers";
 import { FieldShell, SanctuaryCard } from "../ui/Sanctuary";
 import { EqualizerBars } from "./EqualizerBars";
-import { SortSheet, type SortMode as SortSheetMode } from "./SortSheet";
+import { useSpeakerPlayer } from "../../contexts/SpeakerPlayerContext";
+import { useSpeakerProgressMap } from "../../hooks/useSpeakerProgressMap";
+import { hasStartedSpeaker, isNewSpeaker, type SpeakerProgress } from "../../utils/speakerProgress";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
-
-type SortMode = "newest" | "oldest" | "az";
 
 interface SpeakersBrowseProps {
   speakers: Speaker[];
   loading: boolean;
   error: string | null;
+  /** Opens the talk in the player (tap on the card). */
   onSelectSpeaker: (speaker: Speaker, autoPlay: boolean) => void;
   onRefresh: () => void;
   downloadedIds: Set<string>;
-  nowPlayingSpeakerId?: string | null;
-  isPlaying?: boolean;
   /** Wide layout only: outline the talk open in the right pane. */
   selectedSpeakerId?: string | null;
+  /**
+   * The round play / pause button. Defaults to playing in place on the shared
+   * player; the wide Speakers tab passes its own so the player beside the
+   * list follows the talk that's playing.
+   */
+  onPlayPress?: (speaker: Speaker) => void;
+}
+
+type Filter = "all" | "new";
+
+// Fuzzy search (SPEC §10): title and name count most, then themes and
+// hometown, then the description. Tuned on the 41 real talks: 0.3 with
+// field-length norms off finds typos ("detachmnt", "seatle") without long
+// descriptions pulling in loose matches.
+const FUSE_OPTIONS = {
+  keys: [
+    { name: "title", weight: 3 },
+    { name: "speaker", weight: 3 },
+    { name: "core_themes", weight: 2 },
+    { name: "hometown", weight: 2 },
+    { name: "subtitle", weight: 1 },
+  ],
+  threshold: 0.3,
+  ignoreLocation: true,
+  ignoreFieldNorm: true,
+  ignoreDiacritics: true,
+  includeScore: true,
+};
+
+function minutesLeft(progress: { positionMs: number; durationMs: number }): number | null {
+  if (!progress.durationMs) return null;
+  return Math.max(1, Math.ceil((progress.durationMs - progress.positionMs) / 60000));
+}
+
+function createdTime(s: Speaker): number {
+  const t = s.created_at ? Date.parse(s.created_at) : NaN;
+  return Number.isNaN(t) ? 0 : t;
 }
 
 // ─── Component ─────────────────────────────────────────────────────────────
 
+/**
+ * The Speakers list as a listening list (SPEC §10): the talk leads, with its
+ * listening state (status line, progress line, round play / pause) on each
+ * card. Used by the Speakers tab, the list beside the player on wide screens
+ * and the list in Today's pane.
+ */
 export const SpeakersBrowse: React.FC<SpeakersBrowseProps> = ({
   speakers,
   loading,
@@ -45,18 +88,16 @@ export const SpeakersBrowse: React.FC<SpeakersBrowseProps> = ({
   onSelectSpeaker,
   onRefresh,
   downloadedIds,
-  nowPlayingSpeakerId,
-  isPlaying,
   selectedSpeakerId = null,
+  onPlayPress,
 }) => {
   const { colors, isDark } = useTheme();
-  const { settings } = useSettings();
+  const { player, nowPlaying, toggleSpeaker } = useSpeakerPlayer();
+  const progressMap = useSpeakerProgressMap();
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortMode, setSortMode] = useState<SortMode>("newest");
-  const [sortSheetOpen, setSortSheetOpen] = useState(false);
-  const [sortAnchor, setSortAnchor] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
-  const sortButtonRef = React.useRef<React.ComponentRef<typeof View>>(null);
+  const [filter, setFilter] = useState<Filter>("all");
   const [refreshing, setRefreshing] = useState(false);
+
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
@@ -66,108 +107,197 @@ export const SpeakersBrowse: React.FC<SpeakersBrowseProps> = ({
     }
   };
 
+  // The full library is the default view each time the list comes back.
+  useFocusEffect(
+    useCallback(() => {
+      setFilter("all");
+    }, []),
+  );
 
-  // Scale factor: medium bodyFontSize (18) is the baseline (1.0)
-  const textMetrics = useMemo(() => getTextSizeMetrics("medium"), []);
-  const scale = textMetrics.bodyFontSize / 18;
-  const { typography: dynamicTypography } = useTypography();
+  // Typing a search starts from every talk; New can narrow it afterwards.
+  const hadQuery = useRef(false);
+  const onChangeSearch = (text: string) => {
+    const has = text.trim().length > 0;
+    if (has && !hadQuery.current) setFilter("all");
+    hadQuery.current = has;
+    setSearchQuery(text);
+  };
 
-  // Card title/subtitle sizing shared with the Daily Tools / Prayers cards on
-  // Home: title is always subtitle + 2pt so the weight hierarchy stays
-  // consistent at every text-size preset.
-  const cardTitleFontSize = textMetrics.bodySmallFontSize + 2;
-  const cardTitleLineHeight = Math.round(cardTitleFontSize * (22 / 17));
+  const loadedId = player.isLoaded || player.isBuffering ? nowPlaying?.id ?? null : null;
 
-  // ─── Filter & Sort ──────────────────────────────────────────────────────
+  // Progress for each talk: live for the loaded one, saved for the rest.
+  const progressFor = useCallback(
+    (id: string): SpeakerProgress | null => {
+      const saved = progressMap[id] ?? null;
+      if (id === loadedId && player.isLoaded && player.durationMs > 0) {
+        return {
+          positionMs: player.positionMs,
+          durationMs: player.durationMs,
+          rate: player.rate,
+          didFinish: false,
+          updatedAt: saved?.updatedAt ?? "",
+        };
+      }
+      return saved;
+    },
+    [progressMap, loadedId, player.isLoaded, player.durationMs, player.positionMs, player.rate],
+  );
 
-  const filteredAndSorted = useMemo(() => {
-    let result = speakers;
-
-    // Search filter — name only, progressive (matches as user types)
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      result = result.filter((s) => s.speaker.toLowerCase().includes(q));
+  // Talks with the New label. A talk playing now counts as played even
+  // before its first progress save.
+  const newIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const s of speakers) {
+      if (s.id === loadedId && player.positionMs > 0) continue;
+      if (isNewSpeaker(s, progressMap[s.id])) ids.add(s.id);
     }
+    return ids;
+  }, [speakers, progressMap, loadedId, player.positionMs]);
 
-    // Sort
-    const sorted = [...result];
-    switch (sortMode) {
-      case "newest":
-        sorted.sort((a, b) => (b.date || b.created_at || "").localeCompare(a.date || a.created_at || ""));
-        break;
-      case "oldest":
-        sorted.sort((a, b) => (a.date || a.created_at || "").localeCompare(b.date || b.created_at || ""));
-        break;
-      case "az":
-        sorted.sort((a, b) => a.speaker.localeCompare(b.speaker));
-        break;
-    }
+  const fuse = useMemo(() => new Fuse(speakers, FUSE_OPTIONS), [speakers]);
 
-    return sorted;
-  }, [speakers, searchQuery, sortMode]);
+  // Every talk (A–Z) or the search results (best match first).
+  const base = useMemo(() => {
+    const q = searchQuery.trim();
+    if (q) return fuse.search(q).map((r) => r.item);
+    return [...speakers].sort((a, b) => a.speaker.localeCompare(b.speaker));
+  }, [fuse, speakers, searchQuery]);
 
-  const sortOptions: { key: SortMode; label: string }[] = [
-    { key: "newest", label: "Newest" },
-    { key: "oldest", label: "Oldest" },
-    { key: "az", label: "A\u2013Z" },
-  ];
+  const newCount = useMemo(() => base.filter((s) => newIds.has(s.id)).length, [base, newIds]);
+
+  // Back to All once nothing in view is new (e.g. the last new talk was played).
+  useEffect(() => {
+    if (filter === "new" && newCount === 0) setFilter("all");
+  }, [filter, newCount]);
+
+  const data = useMemo(() => {
+    if (filter !== "new") return base;
+    const onlyNew = base.filter((s) => newIds.has(s.id));
+    // Searching keeps the best match first; otherwise newest upload first.
+    return searchQuery.trim() ? onlyNew : onlyNew.sort((a, b) => createdTime(b) - createdTime(a));
+  }, [base, filter, newIds, searchQuery]);
+
+  const handlePlay = (speaker: Speaker) => (onPlayPress ? onPlayPress(speaker) : toggleSpeaker(speaker));
 
   // ─── Render: Speaker Card ───────────────────────────────────────────────
 
-  // Rows match the Today rows: a small rounded teal pip with a play glyph,
-  // a thin border and a teal chevron.
-  const renderCard = ({ item: speaker }: { item: Speaker }) => (
-    <TouchableOpacity
-      style={styles.cardTouchable}
-      onPress={() => onSelectSpeaker(speaker, false)}
-      activeOpacity={0.8}
-    >
-      <View
-        style={[
-          styles.cardInner,
-          { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceContainerHighest },
-          speaker.id === selectedSpeakerId && { borderWidth: 1.5, borderColor: colors.secondary },
-        ]}
+  const renderCard = ({ item: speaker }: { item: Speaker }) => {
+    const isLoadedTalk = speaker.id === loadedId;
+    const playing = isLoadedTalk && player.isPlaying;
+    const starting = isLoadedTalk && !player.isPlaying && (player.isBuffering || !player.isLoaded);
+    const progress = progressFor(speaker.id);
+    const started = hasStartedSpeaker(progress) || (isLoadedTalk && player.positionMs > 0);
+    const left = progress ? minutesLeft(progress) : null;
+    const leftLabel = left != null ? `${left} min left` : null;
+
+    let status: { text: string; color: string; bars?: boolean } | null = null;
+    if (playing) {
+      status = { text: ["NOW PLAYING", leftLabel].filter(Boolean).join(" · "), color: colors.secondary, bars: true };
+    } else if (isLoadedTalk && player.isLoaded) {
+      status = { text: ["PAUSED", leftLabel].filter(Boolean).join(" · "), color: colors.onSurfaceVariant };
+    } else if (progress?.didFinish) {
+      status = { text: "LISTENED", color: colors.onSurfaceVariant };
+    } else if (started && leftLabel) {
+      status = { text: leftLabel, color: colors.onSurfaceVariant };
+    }
+
+    const fraction = progress?.didFinish && !isLoadedTalk
+      ? 1
+      : progress && progress.durationMs > 0
+        ? Math.min(1, progress.positionMs / progress.durationMs)
+        : 0;
+    const showProgress = started && fraction > 0;
+
+    const isNew = newIds.has(speaker.id);
+    const downloaded = downloadedIds.has(speaker.id);
+    const hometown = speaker.hometown?.trim();
+
+    return (
+      <Pressable
+        style={({ pressed }) => [styles.cardTouchable, pressed && styles.pressed]}
+        onPress={() => onSelectSpeaker(speaker, false)}
+        accessibilityRole="button"
+        accessibilityLabel={`${speaker.title}, by ${speaker.speaker}${status ? `. ${status.text.toLowerCase()}` : ""}. Opens the player.`}
+        accessibilityState={{ selected: speaker.id === selectedSpeakerId }}
       >
-        <View style={[styles.cardIconPip, { backgroundColor: colors.secondary }]}>
-          <Ionicons name="play" size={20} color={colors.onSecondary} style={styles.playNudge} />
-        </View>
-        <View style={styles.cardBody}>
-          <View style={styles.nameRow}>
-            <Text style={[styles.speakerName, { color: colors.onSurface, fontSize: cardTitleFontSize, lineHeight: cardTitleLineHeight }]}>
-              {speaker.speaker}
-            </Text>
-            {nowPlayingSpeakerId === speaker.id && (
-              <View style={styles.nowPlayingBadge}>
-                <EqualizerBars isPlaying={!!isPlaying} color={colors.secondary} />
-                <Text style={[styles.nowPlayingBadgeLabel, { color: colors.textSecondary }]}>
-                  {isPlaying ? "Now Playing" : "Paused"}
-                </Text>
-              </View>
-            )}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceContainerHighest },
+            speaker.id === selectedSpeakerId && { borderWidth: 1.5, borderColor: colors.secondary },
+          ]}
+        >
+          <View style={styles.cardRow}>
+            <View style={styles.cardBody}>
+              {status ? (
+                <View style={styles.statusRow}>
+                  {status.bars ? <EqualizerBars isPlaying color={colors.secondary} barCount={3} height={11} /> : null}
+                  <Text style={[styles.status, { color: status.color }]} numberOfLines={1}>
+                    {status.text}
+                  </Text>
+                </View>
+              ) : null}
+              <Text style={[styles.title, { color: colors.onSurface }]} numberOfLines={2}>
+                {speaker.title}
+              </Text>
+              <Text style={[styles.nameLine, { color: colors.onSurface }]} numberOfLines={1}>
+                {speaker.speaker}
+                {hometown ? (
+                  <Text style={[styles.hometown, { color: colors.onSurfaceVariant }]}>{` · ${hometown}`}</Text>
+                ) : null}
+              </Text>
+              {downloaded || isNew || speaker.explicit ? (
+                <View style={styles.chips}>
+                  {downloaded ? (
+                    <View style={[styles.chip, { backgroundColor: colors.secondary + "1F" }]}>
+                      <Ionicons name="arrow-down-circle-outline" size={12} color={colors.secondary} />
+                      <Text style={[styles.chipText, { color: colors.secondary }]}>Downloaded</Text>
+                    </View>
+                  ) : null}
+                  {isNew ? (
+                    <View style={[styles.chip, { backgroundColor: colors.secondary + "1F" }]}>
+                      <Text style={[styles.chipText, { color: colors.secondary }]}>New</Text>
+                    </View>
+                  ) : null}
+                  {speaker.explicit ? (
+                    <View style={[styles.chip, { backgroundColor: colors.danger + "1A" }]}>
+                      <Text style={[styles.chipText, { color: colors.danger }]}>E</Text>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+            <TouchableOpacity
+              onPress={() => handlePlay(speaker)}
+              activeOpacity={0.7}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={`${playing ? "Pause" : "Play"} ${speaker.title}`}
+              style={[
+                styles.playButton,
+                playing
+                  ? { backgroundColor: colors.secondary, borderColor: colors.secondary }
+                  : { borderColor: colors.secondary },
+              ]}
+            >
+              {starting ? (
+                <ActivityIndicator size="small" color={colors.secondary} />
+              ) : playing ? (
+                <Ionicons name="pause" size={18} color={colors.onSecondary} />
+              ) : (
+                <Ionicons name="play" size={18} color={colors.secondary} style={styles.playNudge} />
+              )}
+            </TouchableOpacity>
           </View>
-          <Text style={[styles.title, { color: colors.onSurfaceVariant, fontSize: textMetrics.bodySmallFontSize, lineHeight: textMetrics.bodySmallLineHeight }]} numberOfLines={2}>
-            {speaker.title}
-          </Text>
-          {/* Badges row */}
-          <View style={styles.badgesRow}>
-            {speaker.explicit && (
-              <View style={[styles.explicitBadge, { backgroundColor: colors.danger + "15" }]}>
-                <Text style={[styles.explicitText, { color: colors.danger }]}>E</Text>
-              </View>
-            )}
-            {downloadedIds.has(speaker.id) && (
-              <View style={[styles.downloadedBadge, { backgroundColor: colors.secondary + "24" }]}>
-                <Ionicons name="checkmark-circle" size={12} color={colors.secondary} />
-                <Text style={[styles.downloadedText, { color: colors.secondary }]}>Downloaded</Text>
-              </View>
-            )}
-          </View>
+          {showProgress ? (
+            <View style={[styles.progressTrack, { backgroundColor: colors.surfaceContainerHighest }]}>
+              <View style={[styles.progressFill, { backgroundColor: colors.secondary, width: `${fraction * 100}%` }]} />
+            </View>
+          ) : null}
         </View>
-                <MaterialIcons name="chevron-right" size={22} color={colors.secondary} />
-      </View>
-    </TouchableOpacity>
-  );
+      </Pressable>
+    );
+  };
 
   // ─── Render: Empty State ────────────────────────────────────────────────
 
@@ -177,27 +307,21 @@ export const SpeakersBrowse: React.FC<SpeakersBrowseProps> = ({
     if (error) {
       return (
         <View style={styles.emptyContainer}>
-          <Ionicons name="cloud-offline-outline" size={Math.round(48 * scale)} color={colors.danger + "80"} />
-          <Text style={[styles.emptyTitle, { color: colors.text, fontSize: Math.round(18 * scale) }]}>
-            Unable to load speakers
-          </Text>
-          <Text style={[styles.emptySubtitle, { color: colors.textSecondary, fontSize: Math.round(14 * scale), lineHeight: Math.round(20 * scale) }]}>
-            Pull down to try again.
-          </Text>
+          <Ionicons name="cloud-offline-outline" size={48} color={colors.danger + "80"} />
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>Unable to load speakers</Text>
+          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>Pull down to try again.</Text>
         </View>
       );
     }
 
     return (
       <View style={styles.emptyContainer}>
-        <Ionicons name="mic-off-outline" size={Math.round(48 * scale)} color={colors.textSecondary + "60"} />
-        <Text style={[styles.emptyTitle, { color: colors.textSecondary, fontSize: Math.round(18 * scale) }]}>
+        <Ionicons name="mic-off-outline" size={48} color={colors.textSecondary + "60"} />
+        <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>
           {searchQuery ? "No speakers found" : "No speakers yet"}
         </Text>
-        <Text style={[styles.emptySubtitle, { color: colors.textSecondary + "80", fontSize: Math.round(14 * scale), lineHeight: Math.round(20 * scale) }]}>
-          {searchQuery
-            ? "Try adjusting your search terms."
-            : "Speaker recordings will appear here."}
+        <Text style={[styles.emptySubtitle, { color: colors.textSecondary + "80" }]}>
+          {searchQuery ? "Try adjusting your search terms." : "Speaker recordings will appear here."}
         </Text>
       </View>
     );
@@ -205,77 +329,67 @@ export const SpeakersBrowse: React.FC<SpeakersBrowseProps> = ({
 
   // ─── Render: List Header ────────────────────────────────────────────────
 
-  const activeSortLabel = sortOptions.find((o) => o.key === sortMode)?.label ?? "Newest";
+  const segment = (key: Filter, label: string) => {
+    const selected = filter === key;
+    return (
+      <Pressable
+        onPress={() => setFilter(key)}
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        style={[
+          styles.segment,
+          // The selected half is the raised one: white in Light, lighter in Dark.
+          selected && [
+            styles.segmentSelected,
+            { backgroundColor: isDark ? colors.surfaceContainerHighest : colors.surfaceContainerLowest },
+          ],
+        ]}
+      >
+        <Text style={[styles.segmentText, { color: selected ? colors.onSurface : colors.onSurfaceVariant }]}>
+          {label}
+        </Text>
+      </Pressable>
+    );
+  };
 
   const listHeader = (
     <View style={styles.listHeader}>
-      <SanctuaryCard
-        tone="lowest"
-        style={styles.searchCard}
-        contentStyle={styles.searchCardContent}
-        elevated
-      >
-        <View style={styles.searchRow}>
-          <FieldShell
-            style={[
-              styles.searchContainer,
-              // The light mint fill is the shipped light look; Dark uses the field token.
-              { backgroundColor: isDark ? colors.surfaceContainerHigh : "#dfe8e4" },
-            ]}
-          >
-            <Ionicons
-              name="search"
-              size={Math.round(18 * scale)}
-              color={colors.deepTeal}
-              style={styles.searchIcon}
-            />
-            <TextInput
-              style={[
-                styles.searchInput,
-                {
-                  color: colors.text,
-                  fontFamily: fonts.bodyFamilyRegular,
-                  fontSize: Math.round(15 * scale),
-                },
-              ]}
-              placeholder="Search speakers..."
-              placeholderTextColor={colors.textSecondary + "99"}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              returnKeyType="search"
-              autoCorrect={false}
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity
-                onPress={() => setSearchQuery("")}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Ionicons
-                  name="close-circle"
-                  size={Math.round(18 * scale)}
-                  color={colors.textSecondary}
-                />
-              </TouchableOpacity>
-            )}
-          </FieldShell>
-          <TouchableOpacity
-            ref={sortButtonRef}
-            activeOpacity={0.7}
-            onPress={() => {
-              sortButtonRef.current?.measureInWindow((x, y, width, height) => {
-                setSortAnchor({ x, y, width, height });
-                setSortSheetOpen(true);
-              });
-            }}
-            style={[styles.sortButton, { borderColor: rule }]}
-          >
-            <Text style={[styles.sortButtonLabel, { color: colors.accent }]}>
-              {activeSortLabel}
-            </Text>
-            <Ionicons name="chevron-down" size={12} color={colors.accent} />
-          </TouchableOpacity>
-        </View>
+      <SanctuaryCard tone="lowest" style={styles.searchCard} contentStyle={styles.searchCardContent} elevated>
+        <FieldShell
+          style={[
+            styles.searchContainer,
+            // The light mint fill is the shipped light look; Dark uses the field token.
+            { backgroundColor: isDark ? colors.surfaceContainerHigh : "#dfe8e4" },
+          ]}
+        >
+          <Ionicons name="search" size={18} color={colors.deepTeal} style={styles.searchIcon} />
+          <TextInput
+            style={[styles.searchInput, { color: colors.text, fontFamily: fonts.bodyFamilyRegular }]}
+            placeholder="Search speakers, titles, topics"
+            placeholderTextColor={colors.textSecondary + "99"}
+            value={searchQuery}
+            onChangeText={onChangeSearch}
+            returnKeyType="search"
+            autoCorrect={false}
+            accessibilityLabel="Search speakers"
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity
+              onPress={() => onChangeSearch("")}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityLabel="Clear search"
+            >
+              <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
+            </TouchableOpacity>
+          )}
+        </FieldShell>
       </SanctuaryCard>
+      {newCount > 0 ? (
+        <View style={[styles.segmented, { backgroundColor: colors.surfaceContainerHigh }]}>
+          {segment("all", "All")}
+          {segment("new", `New · ${newCount}`)}
+        </View>
+      ) : null}
     </View>
   );
 
@@ -284,31 +398,18 @@ export const SpeakersBrowse: React.FC<SpeakersBrowseProps> = ({
   return (
     <View style={styles.wrapper}>
       <FlatList
-        data={filteredAndSorted}
+        data={data}
         renderItem={renderCard}
-        // Rows show the playing state and (wide layout) the open talk.
-        extraData={`${selectedSpeakerId}|${nowPlayingSpeakerId}|${isPlaying}`}
+        // Cards show the playing state, progress and (wide) the open talk.
+        extraData={`${selectedSpeakerId}|${loadedId}|${player.isPlaying}|${player.isLoaded}|${player.isBuffering}|${Math.floor(player.positionMs / 30000)}|${progressMap}|${newIds.size}`}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={ListEmpty}
         contentContainerStyle={styles.listContent}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor={colors.accent}
-          />
-        }
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
-      />
-      <SortSheet
-        visible={sortSheetOpen}
-        sortMode={sortMode}
-        anchor={sortAnchor}
-        onSelect={(m) => setSortMode(m as SortSheetMode)}
-        onClose={() => setSortSheetOpen(false)}
       />
     </View>
   );
@@ -317,158 +418,92 @@ export const SpeakersBrowse: React.FC<SpeakersBrowseProps> = ({
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  wrapper: {
-    flex: 1,
-  },
+  wrapper: { flex: 1 },
   listContent: {
     paddingHorizontal: layout.spacing.md,
     paddingTop: layout.spacing.sm,
     paddingBottom: 100,
   },
-  listHeader: {
-    marginBottom: layout.spacing.sm,
-  },
+  listHeader: { marginBottom: layout.spacing.sm },
 
   // ─── Search ────────────────────────────────────────────────────────────────
-  searchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  searchCard: {
-    marginBottom: layout.spacing.sm,
-  },
-  searchCardContent: {
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
+  searchCard: { marginBottom: layout.spacing.sm },
+  searchCardContent: { paddingHorizontal: 12, paddingVertical: 12, borderRadius: 12 },
   searchContainer: {
-    flex: 1,
-    flexShrink: 1,
-    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 8,
     paddingHorizontal: 10,
   },
-  searchIcon: {
-    marginRight: layout.spacing.sm,
-  },
-  searchInput: {
-    flex: 1,
-    minWidth: 0,
-    fontSize: 15,
-    padding: 0,
-  },
+  searchIcon: { marginRight: layout.spacing.sm },
+  searchInput: { flex: 1, minWidth: 0, fontSize: 15, padding: 0 },
 
-  // ─── Sort ──────────────────────────────────────────────────────────────────
-  sortButton: {
+  // ─── All | New switch ─────────────────────────────────────────────────────
+  segmented: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
     borderRadius: 10,
-    borderWidth: 1,
+    padding: 3,
+    marginBottom: layout.spacing.xs,
   },
-  sortButtonLabel: {
-    fontFamily: fonts.bodyFamilySemiBold,
-    fontSize: 12.5,
-  },
-
-  // Rows match the Today rows (app/(tabs)/home.tsx, SPEC §10).
-  cardTouchable: {
-    marginBottom: 10,
-    borderRadius: layout.borderRadiusLarge,
-  },
-  cardInner: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderRadius: layout.borderRadiusLarge,
-    paddingHorizontal: 14,
-    overflow: "hidden",
-  },
-  cardIconPip: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+  segment: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 14,
+    minHeight: 34,
+    borderRadius: 8,
   },
-  cardBody: {
-    flex: 1,
-    gap: 3,
+  segmentSelected: {
+    shadowColor: "#000000",
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
+  },
+  segmentText: { fontFamily: fonts.bodyFamilySemiBold, fontSize: 14, lineHeight: 20 },
+
+  // ─── Card ──────────────────────────────────────────────────────────────────
+  cardTouchable: { marginBottom: 10, borderRadius: layout.borderRadiusLarge },
+  pressed: { opacity: 0.85 },
+  card: {
+    borderWidth: 1,
+    borderRadius: layout.borderRadiusLarge,
+    overflow: "hidden",
+  },
+  cardRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingHorizontal: 18,
     paddingVertical: 16,
   },
-  // The play triangle sits optically left of centre.
-  playNudge: { marginLeft: 2 },
-
-  // ─── Speaker Info ──────────────────────────────────────────────────────────
-  speakerName: {
-    fontFamily: fonts.bodyFamilyMedium,
-    fontSize: 17,
-    lineHeight: 22,
-    includeFontPadding: false,
-  },
-  title: {
-    fontFamily: fonts.bodyFamilyMedium,
-    fontSize: 14,
-    lineHeight: 19,
-    letterSpacing: -0.1,
-  },
-  badgesRow: {
+  cardBody: { flex: 1, minWidth: 0 },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
+  status: { fontFamily: fonts.bodyFamilySemiBold, fontSize: 12, lineHeight: 16, letterSpacing: 0.4 },
+  title: { fontFamily: fonts.cormorantGaramondSemiBold, fontSize: 21, lineHeight: 25 },
+  nameLine: { fontFamily: fonts.bodyFamilySemiBold, fontSize: 14, lineHeight: 20, marginTop: 4 },
+  hometown: { fontFamily: fonts.bodyFamily },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
+  chip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: layout.spacing.xs + 2,
-    marginTop: layout.spacing.xs + 2,
-  },
-  explicitBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: layout.spacing.xs,
-  },
-  explicitText: {
-    fontFamily: fonts.bodyFamilyRegular,
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.5,
-  },
-  downloadedBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: layout.spacing.xs,
+    gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
   },
-  downloadedText: {
-    fontFamily: fonts.bodyFamilyRegular,
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.3,
-  },
-  nameRow: {
-    flexDirection: "row",
+  chipText: { fontFamily: fonts.bodyFamilySemiBold, fontSize: 11, lineHeight: 15, letterSpacing: 0.2 },
+  playButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1.5,
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
   },
-  nowPlayingBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: layout.spacing.sm,
-    marginLeft: layout.spacing.sm,
-  },
-  nowPlayingBadgeLabel: {
-    fontFamily: fonts.bodyFamilySemiBold,
-    fontSize: 10,
-    lineHeight: 14,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
-
+  // The play triangle sits optically left of centre.
+  playNudge: { marginLeft: 2 },
+  progressTrack: { position: "absolute", left: 0, right: 0, bottom: 0, height: 3 },
+  progressFill: { height: 3 },
 
   // ─── Empty State ───────────────────────────────────────────────────────────
   emptyContainer: {
@@ -478,7 +513,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontFamily: typography.titleLarge.fontFamily,
-    fontSize: typography.titleLarge.fontSize,
+    fontSize: 18,
     lineHeight: typography.titleLarge.lineHeight,
     fontWeight: "600",
     marginTop: layout.spacing.md,
@@ -486,8 +521,8 @@ const styles = StyleSheet.create({
   },
   emptySubtitle: {
     fontFamily: typography.bodyMedium.fontFamily,
-    fontSize: typography.bodyMedium.fontSize,
-    lineHeight: typography.bodyMedium.lineHeight,
+    fontSize: 14,
+    lineHeight: 20,
     textAlign: "center",
   },
 });

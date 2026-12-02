@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useAudioPlayer, type AudioPlayer } from "../hooks/useAudioPlayer";
 import { useAnalytics } from "../utils/analytics";
 import type { Speaker } from "../types/speakers";
+import { getSpeakerAudioUrl } from "../hooks/useSpeakers";
+import { resolveAudioUri } from "../hooks/useSpeakerDownload";
 
 /**
  * The one speaker audio player, shared by the Speakers tab and the wide
@@ -13,6 +15,12 @@ type SpeakerPlayerValue = {
   player: AudioPlayer;
   nowPlaying: Speaker | null;
   setNowPlaying: (speaker: Speaker | null) => void;
+  /**
+   * The Speakers list's play / pause button (SPEC §10): pauses or resumes the
+   * talk already loaded, or starts this one where it was left off, without
+   * opening the player.
+   */
+  toggleSpeaker: (speaker: Speaker) => void;
 };
 
 const SpeakerPlayerContext = createContext<SpeakerPlayerValue | null>(null);
@@ -20,7 +28,7 @@ const SpeakerPlayerContext = createContext<SpeakerPlayerValue | null>(null);
 export function SpeakerPlayerProvider({ children }: { children: React.ReactNode }) {
   const player = useAudioPlayer();
   const [nowPlaying, setNowPlaying] = useState<Speaker | null>(null);
-  const { trackSpeakerAudioCompleted } = useAnalytics();
+  const { trackSpeakerAudioCompleted, trackSpeakerAudioPlayed, trackSpeakerAudioPaused } = useAnalytics();
 
   useEffect(() => {
     if (player.didJustFinish && nowPlaying) {
@@ -28,7 +36,35 @@ export function SpeakerPlayerProvider({ children }: { children: React.ReactNode 
     }
   }, [player.didJustFinish]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const value = useMemo(() => ({ player, nowPlaying, setNowPlaying }), [player, nowPlaying]);
+  const toggleSpeaker = useCallback(
+    (speaker: Speaker) => {
+      if (nowPlaying?.id === speaker.id && player.isLoaded) {
+        if (player.isPlaying) {
+          trackSpeakerAudioPaused(speaker.id, speaker.speaker, player.positionMs, player.durationMs);
+          player.pause();
+        } else {
+          trackSpeakerAudioPlayed(speaker.id, speaker.speaker, speaker.title);
+          player.play();
+        }
+        return;
+      }
+      trackSpeakerAudioPlayed(speaker.id, speaker.speaker, speaker.title);
+      setNowPlaying(speaker);
+      resolveAudioUri(speaker.id, getSpeakerAudioUrl(speaker)).then((uri) =>
+        player.load(uri, true, speaker.id, {
+          title: speaker.title,
+          artist: speaker.speaker,
+          albumTitle: "Daily Paths",
+        }),
+      );
+    },
+    [nowPlaying?.id, player, trackSpeakerAudioPaused, trackSpeakerAudioPlayed],
+  );
+
+  const value = useMemo(
+    () => ({ player, nowPlaying, setNowPlaying, toggleSpeaker }),
+    [player, nowPlaying, toggleSpeaker],
+  );
   return <SpeakerPlayerContext.Provider value={value}>{children}</SpeakerPlayerContext.Provider>;
 }
 
