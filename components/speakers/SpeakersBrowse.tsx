@@ -20,7 +20,12 @@ import { FieldShell, SanctuaryCard } from "../ui/Sanctuary";
 import { EqualizerBars } from "./EqualizerBars";
 import { useSpeakerPlayer } from "../../contexts/SpeakerPlayerContext";
 import { useSpeakerProgressMap } from "../../hooks/useSpeakerProgressMap";
-import { hasStartedSpeaker, isNewSpeaker, type SpeakerProgress } from "../../utils/speakerProgress";
+import {
+  NEW_SPEAKER_MIN_LISTEN_MS,
+  hasStartedSpeaker,
+  isNewSpeaker,
+  type SpeakerProgress,
+} from "../../utils/speakerProgress";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -143,12 +148,12 @@ export const SpeakersBrowse: React.FC<SpeakersBrowseProps> = ({
     [progressMap, loadedId, player.isLoaded, player.durationMs, player.positionMs, player.rate],
   );
 
-  // Talks with the New label. A talk playing now counts as played even
-  // before its first progress save.
+  // Talks with the New label. The talk playing now uses its live position,
+  // so the label goes as soon as it passes the 5-minute mark.
   const newIds = useMemo(() => {
     const ids = new Set<string>();
     for (const s of speakers) {
-      if (s.id === loadedId && player.positionMs > 0) continue;
+      if (s.id === loadedId && player.positionMs >= NEW_SPEAKER_MIN_LISTEN_MS) continue;
       if (isNewSpeaker(s, progressMap[s.id])) ids.add(s.id);
     }
     return ids;
@@ -387,7 +392,7 @@ export const SpeakersBrowse: React.FC<SpeakersBrowseProps> = ({
       {newCount > 0 ? (
         <View style={[styles.segmented, { backgroundColor: colors.surfaceContainerHigh }]}>
           {segment("all", "All")}
-          {segment("new", `New · ${newCount}`)}
+          {segment("new", "New")}
         </View>
       ) : null}
     </View>

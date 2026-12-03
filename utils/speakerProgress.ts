@@ -76,6 +76,9 @@ export async function clearSpeakerProgress(
 /** A talk counts as "New" for this long after it was uploaded (SPEC §10). */
 export const NEW_SPEAKER_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
+/** A talk stays "New" until it has been listened to this far (SPEC §10). */
+export const NEW_SPEAKER_MIN_LISTEN_MS = 5 * 60 * 1000;
+
 /** The person has played some of this talk (opening it without playing doesn't count). */
 export function hasStartedSpeaker(progress: SpeakerProgress | null | undefined): boolean {
   return !!progress && (progress.didFinish || progress.positionMs > 0);
@@ -83,7 +86,7 @@ export function hasStartedSpeaker(progress: SpeakerProgress | null | undefined):
 
 /**
  * The "New" rule (SPEC §10): uploaded (`created_at`) in the last 30 days and
- * not played yet. Used by the Speakers list label and filter and by Today's
+ * not yet listened to past the first 5 minutes (or finished). Used by the Speakers list label and filter and by Today's
  * "N new" label, so they always agree.
  */
 export function isNewSpeaker(
@@ -91,7 +94,7 @@ export function isNewSpeaker(
   progress: SpeakerProgress | null | undefined,
   now: number = Date.now(),
 ): boolean {
-  if (hasStartedSpeaker(progress)) return false;
+  if (progress && (progress.didFinish || progress.positionMs >= NEW_SPEAKER_MIN_LISTEN_MS)) return false;
   const ts = speaker.created_at ? Date.parse(speaker.created_at) : NaN;
   return !Number.isNaN(ts) && now - ts <= NEW_SPEAKER_WINDOW_MS;
 }
