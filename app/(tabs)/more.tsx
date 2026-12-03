@@ -87,8 +87,12 @@ export default function MoreTab() {
   const rowDescriptionFontSize = Math.round(dynamicTypography.bodyLargeFontSize * (14 / 19));
   const rowDescriptionLineHeight = Math.round(rowDescriptionFontSize * (18 / 14));
   const timePickerBtnFontSize = Math.round(dynamicTypography.bodyLargeFontSize * (14 / 19));
-  const sliderSmallAFontSize = dynamicTypography.captionFontSize;
-  const sliderLargeAFontSize = Math.round(dynamicTypography.bodyLargeFontSize * (18 / 19));
+  // "Smaller" / "Larger" at the ends of the Text Size dots, the same as
+  // the aA sheet (TextSizeModal).
+  const sliderLabelFontSize = dynamicTypography.bodySmallFontSize;
+  const textSizeSteps: TextSize[] = ["extraSmall", "small", "medium", "large", "extraLarge"];
+  const atSmallest = settings.textSize === textSizeSteps[0];
+  const atLargest = settings.textSize === textSizeSteps[textSizeSteps.length - 1];
   const supportActionFontSize = Math.round(dynamicTypography.bodyLargeFontSize * (16 / 19));
   const supportActionLineHeight = Math.round(supportActionFontSize * (20 / 16));
   const { submitting: submittingFeedback, submitFeedback } = useAppFeedback();
@@ -236,10 +240,19 @@ export default function MoreTab() {
                 const idx = sizes.indexOf(settings.textSize);
                 if (idx > 0) setTextSize(sizes[idx - 1]);
               }}
+              disabled={atSmallest}
               hitSlop={{ left: 8, right: 8 }}
               style={styles.sliderEdgeTouch}
             >
-              <Text style={[styles.sliderEdgeLabel, { color: colors.textSecondary, fontSize: sliderSmallAFontSize }]}>A</Text>
+              <Text
+                style={[
+                  styles.sliderEdgeLabel,
+                  { color: colors.deepTeal, fontSize: sliderLabelFontSize },
+                  atSmallest && styles.sliderEdgeLabelDisabled,
+                ]}
+              >
+                Smaller
+              </Text>
             </TouchableOpacity>
             <View style={styles.sliderTrack}>
               {(["extraSmall", "small", "medium", "large", "extraLarge"] as TextSize[]).map((size) => {
@@ -270,10 +283,19 @@ export default function MoreTab() {
                 const idx = sizes.indexOf(settings.textSize);
                 if (idx < sizes.length - 1) setTextSize(sizes[idx + 1]);
               }}
+              disabled={atLargest}
               hitSlop={{ left: 8, right: 8 }}
               style={styles.sliderEdgeTouch}
             >
-              <Text style={[styles.sliderEdgeLabel, { color: colors.textSecondary, fontSize: sliderLargeAFontSize }]}>A</Text>
+              <Text
+                style={[
+                  styles.sliderEdgeLabel,
+                  { color: colors.deepTeal, fontSize: sliderLabelFontSize },
+                  atLargest && styles.sliderEdgeLabelDisabled,
+                ]}
+              >
+                Larger
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -622,6 +644,9 @@ const styles = StyleSheet.create({
   sliderEdgeLabel: {
     fontFamily: fonts.bodyFamilyRegular,
     fontWeight: "600",
+  },
+  sliderEdgeLabelDisabled: {
+    opacity: 0.3,
   },
   sliderTrack: {
     flex: 1,
