@@ -31,8 +31,6 @@ import { TealHeader } from "../../components/shared/TealHeader";
 import { CollectionLinkRow } from "../../components/shared/CollectionLinkRow";
 import { OnboardingFlow } from "../../components/onboarding/OnboardingFlow";
 import { useFeaturedSpeaker } from "../../hooks/useFeaturedSpeaker";
-import { useSpeakerProgressMap } from "../../hooks/useSpeakerProgressMap";
-import { isNewSpeaker } from "../../utils/speakerProgress";
 import { computeJournalStreak } from "../../utils/journalStreak";
 import { getScheduledDayOfYear } from "../../utils/dateUtils";
 import { isInternalBuild } from "../../utils/buildProfile";
@@ -157,14 +155,6 @@ export default function HomeTab() {
     if (streak < 2) return entriesLabel;
     return `${entriesLabel} · ${streak} day streak`;
   }, [journalEntries]);
-
-  // Speakers row metadata: "N new" by the same rule as the Speakers list's
-  // New label (SPEC §10); hidden when nothing is new.
-  const speakerProgress = useSpeakerProgressMap();
-  const speakersNewLabel = useMemo(() => {
-    const count = speakers.filter((s) => isNewSpeaker(s, speakerProgress[s.id])).length;
-    return count > 0 ? `${count} new` : null;
-  }, [speakers, speakerProgress]);
 
   const greetingType = useMemo(() => {
     // Scale the display-size greeting off the user's body text setting so it
@@ -642,7 +632,7 @@ export default function HomeTab() {
           </TouchableOpacity>
         ) : null}
         <CollectionLinkRow
-          metadata={speakersNewLabel}
+          metadata={null}
           linkLabel="Explore all speakers →"
           onPress={() =>
             wide ? selectPane({ kind: "speaker", view: "list" }) : router.push("/(tabs)/speakers")

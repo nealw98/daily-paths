@@ -178,7 +178,7 @@ Speakers is a library people browse to pick what to hear, so the talk leads. The
 - **Labels row** (small rounded chips, only those that apply):
   - **Downloaded**, with a small download icon (`colors.secondary` on a light tint)
   - **New**: the talk was added in the **last 30 days** (`created_at`) **and this person hasn't played any of it yet** (no saved progress). Once they play it, "New" goes away and the status line or progress line takes over. Neal uploads irregularly, sometimes months apart, so a 30-day window keeps new talks visible long enough for people who open Speakers only now and then. Put the rule in one shared helper (for example `isNewSpeaker(speaker, progress)`).
-  - **Today's Speakers row** uses the same helper. Its "N new this week" label becomes **"N new"**, counting talks that are new by this rule, and it's hidden when the count is 0.
+  - **Today's Speakers row** drops its "N new this week" label; the row shows only "Explore all speakers →".
   - **E**, for explicit (`colors.danger` on a light tint)
 - **One round play / pause button** on the right, 44pt, vertically centered:
   - not playing: a 1.5pt `colors.secondary` outline with a teal play triangle; it starts the talk or resumes where they left off
@@ -222,7 +222,7 @@ The big teal top with the ripples and the white quote box goes. The card becomes
 - **The quote no longer appears on Today.** It stays in the player.
 - **The whole card stays one tap target** (the existing `TouchableOpacity` → `openSpeaker`): tapping anywhere, including "Listen", opens the player with the full description, quote and controls. Listen does **not** start playback by itself. On wide screens it opens in the right pane as today.
 - **Selected on wide screens:** keep the 1.5pt `colors.secondary` outline (`selectedOutline`) around the whole card, including the band.
-- **The "Explore all speakers →" row** below stays; its label follows the "N new" rule above.
+- **The "Explore all speakers →" row** below stays; it has no new-talk label.
 - **Accessibility:** one label for the card, like "Featured speaker: It's Okay to Love an Alcoholic, by Velta S. Opens the player."
 - **Text size (section 12):** the title and description follow the content text size; the band label, name line and Listen stay UI size.
 
