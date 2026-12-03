@@ -9,12 +9,13 @@ import {
   Pressable,
   Alert,
   LayoutChangeEvent,
-  Platform,
+  Modal,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../hooks/useTheme";
 import { useTypography } from "../../hooks/useTypography";
-import { useSettings, getTextSizeMetrics } from "../../hooks/useSettings";
+import { getTextSizeMetrics } from "../../hooks/useSettings";
 import { useAnalytics } from "../../utils/analytics";
 import { fonts, layout, typography } from "../../constants/theme";
 // EqualizerBars removed — status indicator moved to browse list
@@ -43,20 +44,113 @@ function formatTime(ms: number): string {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
-function formatDate(dateStr: string): string {
-  const date = new Date(dateStr + "T12:00:00"); // noon to avoid timezone shifts
-  return date.toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
 function normalizeQuoteText(text: string): string {
   return text.trim().replace(/^["“”'']+|["“”'']+$/g, "");
 }
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5];
+const SPEED_MENU_WIDTH = 148;
+const SPEED_ROW_HEIGHT = 44;
+
+// ─── Speed button + menu ─────────────────────────────────────────────────────
+
+/**
+ * One "1×" button showing the current speed. Tapping it opens a small menu of
+ * the four speeds with the current one checked (like Apple Podcasts); it
+ * doesn't step through speeds on each tap.
+ */
+function SpeedButton({ rate, onSelect }: { rate: number; onSelect: (rate: number) => void }) {
+  const { colors } = useTheme();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const buttonRef = useRef<React.ComponentRef<typeof View>>(null);
+  const [anchor, setAnchor] = useState<{ x: number; y: number; height: number } | null>(null);
+
+  const open = () => {
+    buttonRef.current?.measureInWindow((x, y, _w, height) => setAnchor({ x, y, height }));
+  };
+  const close = () => setAnchor(null);
+
+  // Opening or folding the Duo (or rotating) moves the button; close the menu
+  // rather than leave it floating at the old spot.
+  useEffect(() => {
+    setAnchor(null);
+  }, [windowWidth, windowHeight]);
+
+  const menuHeight = SPEED_OPTIONS.length * SPEED_ROW_HEIGHT + 12;
+  // The button sits low on the screen, so the menu usually opens above it.
+  const menuTop = anchor
+    ? anchor.y - menuHeight - 8 >= 40
+      ? anchor.y - menuHeight - 8
+      : Math.min(anchor.y + anchor.height + 8, windowHeight - menuHeight - 16)
+    : 0;
+
+  return (
+    <>
+      <View ref={buttonRef} collapsable={false} style={styles.speedButtonWrap}>
+      <TouchableOpacity
+        onPress={open}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={`Playback speed, ${rate}×`}
+        accessibilityHint="Opens a menu of speeds"
+        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+        style={[styles.speedButton, { backgroundColor: colors.surfaceContainerLowest }]}
+      >
+        <Text style={[styles.speedButtonText, { color: colors.onSurface }]}>{rate}×</Text>
+      </TouchableOpacity>
+      </View>
+
+      <Modal visible={!!anchor} transparent animationType="fade" onRequestClose={close}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close speed menu" />
+        {anchor ? (
+          <View
+            accessibilityRole="menu"
+            style={[
+              styles.speedMenu,
+              {
+                top: menuTop,
+                left: Math.max(12, anchor.x),
+                backgroundColor: colors.surfaceContainerLowest,
+                borderColor: colors.surfaceContainerHighest,
+              },
+            ]}
+          >
+            {SPEED_OPTIONS.map((speed) => {
+              const selected = speed === rate;
+              return (
+                <TouchableOpacity
+                  key={speed}
+                  style={styles.speedMenuRow}
+                  activeOpacity={0.6}
+                  accessibilityRole="menuitem"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`${speed}×`}
+                  onPress={() => {
+                    close();
+                    if (!selected) onSelect(speed);
+                  }}
+                >
+                  <View style={styles.speedMenuCheck}>
+                    {selected ? <Ionicons name="checkmark" size={18} color={colors.secondary} /> : null}
+                  </View>
+                  <Text
+                    style={[
+                      styles.speedMenuText,
+                      { color: colors.onSurface },
+                      selected && { fontFamily: fonts.bodyFamilyBold },
+                    ]}
+                  >
+                    {speed}×
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        ) : null}
+      </Modal>
+    </>
+  );
+}
 
 // ─── Component ─────────────────────────────────────────────────────────────
 
@@ -70,29 +164,24 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
 }) => {
   const { colors, isDark } = useTheme();
   const { typography: typ } = useTypography();
-  const { settings } = useSettings();
   const { trackSpeakerAudioPlayed, trackSpeakerAudioPaused } = useAnalytics();
   const [trackWidth, setTrackWidth] = useState(0);
-
-  // Scale factor: medium bodyFontSize (18) is the baseline (1.0)
-  const textMetrics = useMemo(() => getTextSizeMetrics("medium"), []);
-  const scale = textMetrics.bodyFontSize / 18;
   const loadedSpeakerIdRef = useRef<string | null>(null);
 
-  const titleType = useMemo(() => {
-    // Additive scaling around the Medium preset so title jumps mirror the
-    // body-text jumps (2/3/4/4) instead of compounding via a multiplier.
-    const baseSize = 30 + (Platform.OS === "android" ? 4 : 0);
-    const baseLine = 38 + (Platform.OS === "android" ? 4 : 0);
-    const delta = textMetrics.bodyFontSize - 18;
+  // SPEC §10: the description and quote follow the Text Size setting; the
+  // title, name line and player controls stay a fixed size.
+  const descriptionType = useMemo(() => {
+    const scale = typ.body.fontSize / getTextSizeMetrics("medium").bodyFontSize;
     return {
-      fontFamily: fonts.loraRegular,
-      fontSize: Math.round(baseSize + delta),
-      lineHeight: Math.round(baseLine + delta),
-      fontWeight: "400" as const,
-      letterSpacing: -0.9,
+      fontFamily: fonts.bodyFamily,
+      fontSize: 16,
+      lineHeight: 24,
     };
-  }, [textMetrics.bodyFontSize]);
+  }, [typ.body.fontSize]);
+
+  // Theme tokens for the quote and player cards. In the default light theme
+  // these sit close to the old fixed mint fill and pale teal edge.
+  const cardBorder = colors.surfaceContainerHighest;
 
   const audioUrl = getSpeakerAudioUrl(speaker);
   const download = useSpeakerDownload(speaker.id, audioUrl);
@@ -158,14 +247,14 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
       return (
         <View style={styles.dlInlineRow}>
           <ActivityIndicator size="small" color={colors.secondary} />
-          <Text style={[styles.dlInlineText, { color: colors.textSecondary, fontSize: typ.label.fontSize }]}>
+          <Text style={[styles.dlInlineText, { color: colors.textSecondary }]}>
             {download.downloadProgress}%
           </Text>
           <TouchableOpacity
             onPress={download.cancelDownload}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Ionicons name="close-circle" size={Math.round(18 * scale)} color={colors.danger} />
+            <Ionicons name="close-circle" size={18} color={colors.danger} />
           </TouchableOpacity>
         </View>
       );
@@ -179,8 +268,8 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
           activeOpacity={0.6}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          <Ionicons name="checkmark-circle" size={Math.round(14 * scale)} color={colors.secondary} />
-          <Text style={[styles.nowPlayingLabel, { color: colors.secondary, fontSize: typ.label.fontSize, lineHeight: typ.label.lineHeight }]}>
+          <Ionicons name="checkmark-circle" size={14} color={colors.secondary} />
+          <Text style={[styles.nowPlayingLabel, { color: colors.secondary }]}>
             Downloaded
           </Text>
         </TouchableOpacity>
@@ -195,8 +284,8 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
         activeOpacity={0.6}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
-        <Ionicons name="download-outline" size={Math.round(14 * scale)} color={colors.textSecondary} />
-        <Text style={[styles.nowPlayingLabel, { color: colors.textSecondary, fontSize: typ.label.fontSize, lineHeight: typ.label.lineHeight }]}>
+        <Ionicons name="download-outline" size={14} color={colors.textSecondary} />
+        <Text style={[styles.nowPlayingLabel, { color: colors.textSecondary }]}>
           Download
         </Text>
       </TouchableOpacity>
@@ -212,37 +301,28 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Speaker info section */}
+        {/* Speaker info section: title, name · hometown, description */}
         <View style={styles.infoSection}>
-          <Text
-            style={[
-              styles.titleLayout,
-              titleType,
-              {
-                color: colors.primaryContainer,
-              },
-            ]}
-          >
-            {speaker.title}
-          </Text>
-          <Text
-            style={[
-              styles.speakerMeta,
-              typ.body,
-              {
-                color: colors.textSecondary,
-              },
-            ]}
-          >
-            {speaker.speaker}
-            {speaker.hometown ? ` • ${speaker.hometown}` : ""}
-          </Text>
-
-          {speaker.subtitle && (
-            <Text style={[styles.subtitle, typ.body, { color: colors.text, fontFamily: fonts.bodyFamily }]}>
-              {speaker.subtitle}
+          <Text style={[styles.title, { color: colors.onSurface }]}>{speaker.title}</Text>
+          <View style={styles.nameRow}>
+            <Text style={[styles.nameLine, { color: colors.onSurface }]}>
+              {speaker.speaker}
+              {speaker.hometown?.trim() ? (
+                <Text style={[styles.hometown, { color: colors.onSurfaceVariant }]}>
+                  {` · ${speaker.hometown.trim()}`}
+                </Text>
+              ) : null}
             </Text>
-          )}
+            {speaker.explicit ? (
+              <View style={[styles.explicitBadge, { backgroundColor: colors.danger + "15" }]}>
+                <Text style={[styles.explicitText, { color: colors.danger }]}>EXPLICIT</Text>
+              </View>
+            ) : null}
+          </View>
+
+          {speaker.subtitle ? (
+            <Text style={[descriptionType, { color: colors.onSurface }]}>{speaker.subtitle}</Text>
+          ) : null}
         </View>
 
         {/* Quote card (mirrors daily reading Practice block) */}
@@ -253,7 +333,7 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
                 style={[
                   styles.quoteCardInner,
                   { backgroundColor: colors.surfaceContainerLowest },
-                  isDark && { borderColor: colors.surfaceContainerHighest },
+                  { borderColor: cardBorder },
                 ]}
               >
                 <View style={[styles.quoteAccent, { backgroundColor: colors.deepTeal }]} />
@@ -277,14 +357,11 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
         )}
 
         {/* Player card — shadow on outer shell only (same pattern as Daily Tools on home) */}
-        <View style={[styles.speakerElevatedShadowShell, styles.playerCardShellMargin]}>
+        <View style={styles.speakerElevatedShadowShell}>
           <View
             style={[
               styles.playerCardInner,
-              // The light mint fill is the shipped light look; Dark uses theme tokens.
-              isDark
-                ? { backgroundColor: colors.surfaceContainerHigh, borderColor: colors.surfaceContainerHighest }
-                : { backgroundColor: "#dfe8e4" },
+              { backgroundColor: colors.surfaceContainerHigh, borderColor: cardBorder },
             ]}
           >
           {/* Stop + Download indicator */}
@@ -295,14 +372,12 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
               activeOpacity={0.6}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Ionicons name="stop" size={Math.round(14 * scale)} color={colors.textSecondary} />
+              <Ionicons name="stop" size={14} color={colors.textSecondary} />
               <Text
                 style={[
                   styles.nowPlayingLabel,
                   {
                     color: colors.textSecondary,
-                    fontSize: typ.label.fontSize,
-                    lineHeight: typ.label.lineHeight,
                   },
                 ]}
               >
@@ -338,7 +413,7 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
               accessibilityRole="button"
               accessibilityLabel="Playback stopped. Tap to resume."
             >
-              <Ionicons name="refresh" size={Math.round(18 * scale)} color={colors.danger} />
+              <Ionicons name="refresh" size={18} color={colors.danger} />
               <Text
                 style={[
                   styles.errorText,
@@ -392,8 +467,6 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
                 styles.timeText,
                 {
                   color: colors.textSecondary,
-                  fontSize: typ.label.fontSize,
-                  lineHeight: typ.label.lineHeight,
                 },
               ]}
             >
@@ -404,8 +477,6 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
                 styles.timeText,
                 {
                   color: colors.textSecondary,
-                  fontSize: typ.label.fontSize,
-                  lineHeight: typ.label.lineHeight,
                 },
               ]}
             >
@@ -415,20 +486,23 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
 
           {/* Transport controls */}
           <View style={styles.transportRow}>
+            {/* Speed: one button that opens a small menu (SPEC §10) */}
+            <View style={styles.transportSide}>
+              <SpeedButton rate={player.rate} onSelect={player.setRate} />
+            </View>
+            <View style={styles.transportCenter}>
             {/* Skip back 15s */}
             <TouchableOpacity
               style={styles.skipButton}
               onPress={() => player.seekBy(-15)}
               activeOpacity={0.6}
             >
-              <Ionicons name="play-back" size={Math.round(24 * scale)} color={colors.text} />
+              <Ionicons name="play-back" size={24} color={colors.text} />
               <Text
                 style={[
                   styles.skipLabel,
                   {
                     color: colors.textSecondary,
-                    fontSize: typ.label.fontSize,
-                    lineHeight: typ.label.lineHeight,
                   },
                 ]}
               >
@@ -438,7 +512,7 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
 
             {/* Play/Pause */}
             <TouchableOpacity
-              style={[styles.playPauseButton, { backgroundColor: colors.secondary, width: Math.round(50 * scale), height: Math.round(50 * scale), borderRadius: Math.round(25 * scale) }]}
+              style={[styles.playPauseButton, { backgroundColor: colors.secondary, width: 50, height: 50, borderRadius: 25 }]}
               onPress={() => {
                 if (player.isPlaying) {
                   trackSpeakerAudioPaused(speaker.id, speaker.speaker, player.positionMs, player.durationMs);
@@ -452,7 +526,7 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
             >
               <Ionicons
                 name={player.isPlaying ? "pause" : "play"}
-                size={Math.round(24 * scale)}
+                size={24}
                 color={colors.onSecondary}
                 style={!player.isPlaying ? styles.playIconOffset : undefined}
               />
@@ -464,87 +538,26 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
               onPress={() => player.seekBy(30)}
               activeOpacity={0.6}
             >
-              <Ionicons name="play-forward" size={Math.round(24 * scale)} color={colors.text} />
+              <Ionicons name="play-forward" size={24} color={colors.text} />
               <Text
                 style={[
                   styles.skipLabel,
                   {
                     color: colors.textSecondary,
-                    fontSize: typ.label.fontSize,
-                    lineHeight: typ.label.lineHeight,
                   },
                 ]}
               >
                 30s
               </Text>
             </TouchableOpacity>
-          </View>
-
-          {/* Speed selector */}
-          <View style={styles.speedRow}>
-            {SPEED_OPTIONS.map((speed) => {
-              const isActive = player.rate === speed;
-              return (
-                <TouchableOpacity
-                  key={speed}
-                  style={[
-                    styles.speedPill,
-                    {
-                      backgroundColor: isActive ? colors.secondary : "transparent",
-                      borderColor: isActive ? colors.secondary : colors.border,
-                    },
-                  ]}
-                  onPress={() => player.setRate(speed)}
-                  activeOpacity={0.7}
-                >
-                  <Text
-                    style={[
-                      typ.caption,
-                      {
-                        color: isActive ? colors.onSecondary : colors.textSecondary,
-                        fontWeight: isActive ? "700" : "400",
-                      },
-                    ]}
-                  >
-                    {speed}×
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          </View>
-        </View>
-
-        {/* Meta row */}
-        <View style={styles.metaRow}>
-          {speaker.date && (
-            <Text
-              style={[
-                styles.metaText,
-                {
-                  color: colors.textSecondary,
-                  fontSize: typ.label.fontSize,
-                  lineHeight: typ.label.lineHeight,
-                },
-              ]}
-            >
-              {formatDate(speaker.date)}
-            </Text>
-          )}
-          {speaker.explicit && (
-            <View style={[styles.explicitBadge, { backgroundColor: colors.danger + "15" }]}>
-              <Text
-                style={[
-                  styles.explicitText,
-                  { color: colors.danger, fontSize: typ.label.fontSize },
-                ]}
-              >
-                EXPLICIT
-              </Text>
             </View>
-          )}
+            {/* Matching empty space so play stays centered */}
+            <View style={styles.transportSide} />
+          </View>
+
+          </View>
         </View>
+
       </ScrollView>
     </View>
   );
@@ -571,25 +584,29 @@ const styles = StyleSheet.create({
   infoSection: {
     marginBottom: layout.spacing.sm,
   },
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 4,
-    marginBottom: layout.spacing.sm,
+  title: {
+    fontFamily: fonts.cormorantGaramondSemiBold,
+    fontSize: 28,
+    lineHeight: 33,
   },
-  backLabel: {
-    fontFamily: fonts.bodyFamilyRegular,
+  nameRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    columnGap: 10,
+    rowGap: 6,
+    marginTop: 6,
+    marginBottom: 12,
+  },
+  nameLine: {
+    fontFamily: fonts.bodyFamilySemiBold,
     fontSize: 14,
     lineHeight: 20,
+    flexShrink: 1,
   },
-  titleLayout: {
-    marginBottom: 4,
-  },
-  speakerMeta: {
-    marginBottom: layout.spacing.sm,
-  },
-  subtitle: {
+  hometown: {
+    fontFamily: fonts.bodyFamily,
   },
 
   // ─── Quote / player elevation — matches home Daily Tools (toolRow + toolRowInner)
@@ -603,12 +620,11 @@ const styles = StyleSheet.create({
   },
   quoteCardSection: {
     marginTop: layout.spacing.sm,
-    marginBottom: layout.spacing.xxl,
+    marginBottom: 16,
   },
   quoteCardInner: {
     borderRadius: 10,
     borderWidth: 0.5,
-    borderColor: "#c5dedd",
     overflow: "hidden",
     padding: 20,
   },
@@ -622,18 +638,6 @@ const styles = StyleSheet.create({
   quoteBodyCopy: {
     minWidth: 0,
   },
-  // ─── Meta Row ──────────────────────────────────────────────────────────────
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: layout.spacing.sm + 4,
-    marginBottom: layout.spacing.lgPlus,
-  },
-  metaText: {
-    ...typography.label,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-  },
   explicitBadge: {
     paddingHorizontal: layout.spacing.sm,
     paddingVertical: 3,
@@ -645,15 +649,13 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
 
-  playerCardShellMargin: {
-    marginBottom: layout.spacing.md,
-  },
   playerCardInner: {
     borderRadius: 10,
     borderWidth: 0.5,
-    borderColor: "#c5dedd",
     overflow: "hidden",
-    padding: layout.spacing.md,
+    paddingTop: 12,
+    paddingBottom: 14,
+    paddingHorizontal: 16,
   },
 
   // ─── Stop / Status Row ────────────────────────────────────────────────────
@@ -736,9 +738,15 @@ const styles = StyleSheet.create({
   transportRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: layout.spacing.xxl,
-    marginBottom: layout.spacing.xl,
+    justifyContent: "space-between",
+  },
+  transportSide: {
+    width: 60,
+  },
+  transportCenter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: layout.spacing.xl,
   },
   skipButton: {
     alignItems: "center",
@@ -758,17 +766,48 @@ const styles = StyleSheet.create({
     marginLeft: 3, // optical center for play triangle
   },
 
-  // ─── Speed Selector ────────────────────────────────────────────────────────
-  speedRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: layout.spacing.xs + 2,
+  // ─── Speed button + menu ──────────────────────────────────────────────────
+  speedButtonWrap: {
+    alignSelf: "flex-start",
   },
-  speedPill: {
-    paddingHorizontal: layout.spacing.sm,
-    paddingVertical: layout.spacing.xs,
+  speedButton: {
+    minWidth: 52,
+    height: 34,
+    paddingHorizontal: 10,
     borderRadius: layout.borderRadiusFull,
-    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  speedButtonText: {
+    fontFamily: fonts.bodyFamilyBold,
+    fontSize: 14,
+    lineHeight: 18,
+  },
+  speedMenu: {
+    position: "absolute",
+    width: SPEED_MENU_WIDTH,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 0.5,
+    shadowColor: "#000000",
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+  },
+  speedMenuRow: {
+    height: SPEED_ROW_HEIGHT,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+  },
+  speedMenuCheck: {
+    width: 26,
+  },
+  speedMenuText: {
+    fontFamily: fonts.bodyFamily,
+    fontSize: 16,
+    lineHeight: 22,
   },
   // ─── Download Indicator (inline, top-right) ──────────────────────────────────
   dlInlineRow: {
