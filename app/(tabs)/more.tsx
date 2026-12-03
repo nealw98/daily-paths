@@ -236,7 +236,8 @@ export default function MoreTab() {
                 const idx = sizes.indexOf(settings.textSize);
                 if (idx > 0) setTextSize(sizes[idx - 1]);
               }}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              hitSlop={{ left: 8, right: 8 }}
+              style={styles.sliderEdgeTouch}
             >
               <Text style={[styles.sliderEdgeLabel, { color: colors.textSecondary, fontSize: sliderSmallAFontSize }]}>A</Text>
             </TouchableOpacity>
@@ -269,7 +270,8 @@ export default function MoreTab() {
                 const idx = sizes.indexOf(settings.textSize);
                 if (idx < sizes.length - 1) setTextSize(sizes[idx + 1]);
               }}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              hitSlop={{ left: 8, right: 8 }}
+              style={styles.sliderEdgeTouch}
             >
               <Text style={[styles.sliderEdgeLabel, { color: colors.textSecondary, fontSize: sliderLargeAFontSize }]}>A</Text>
             </TouchableOpacity>
@@ -608,7 +610,14 @@ const styles = StyleSheet.create({
   sliderRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 4,
+    // The row is as tall as its 44pt tap targets; the negative margins keep
+    // the dots where they sat when the row was only as tall as its labels.
+    marginTop: -6,
+    marginBottom: -10,
+  },
+  sliderEdgeTouch: {
+    minHeight: 44,
+    justifyContent: "center",
   },
   sliderEdgeLabel: {
     fontFamily: fonts.bodyFamilyRegular,
@@ -623,7 +632,10 @@ const styles = StyleSheet.create({
   },
   sliderStopTouch: {
     flex: 1,
+    // A 44pt-tall tap target around the 10pt dot.
+    height: 44,
     alignItems: "center",
+    justifyContent: "center",
   },
   sliderStop: {
     width: 10,

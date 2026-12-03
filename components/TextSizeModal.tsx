@@ -169,6 +169,7 @@ export const TextSizeModal: React.FC<TextSizeModalProps> = ({
 
             <View style={styles.sliderRow}>
               <TouchableOpacity
+                style={styles.sliderEdgeTouch}
                 onPress={handleDecrementTextSize}
                 disabled={settings.textSize === textSizeStops[0]}
                 activeOpacity={0.7}
@@ -208,6 +209,7 @@ export const TextSizeModal: React.FC<TextSizeModalProps> = ({
                 })}
               </View>
               <TouchableOpacity
+                style={styles.sliderEdgeTouch}
                 onPress={handleIncrementTextSize}
                 disabled={settings.textSize === textSizeStops[textSizeStops.length - 1]}
                 activeOpacity={0.7}
@@ -224,15 +226,19 @@ export const TextSizeModal: React.FC<TextSizeModalProps> = ({
                 </Text>
               </TouchableOpacity>
             </View>
-            {/* Theme section — long-press to reveal extended themes, press to hide */}
+            {/* Theme section — long-press to reveal extended themes, press to hide.
+                The 40pt gap above is the Pressable's margin, not the label's:
+                inside the Pressable it made the heading's tap area (plus its
+                hitSlop) reach up over the text size row and swallow taps on
+                the dots and "Larger". */}
             <Pressable
               hitSlop={12}
               onPress={() => setShowExtended(false)}
               onLongPress={() => setShowExtended(true)}
               delayLongPress={500}
-              style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
+              style={({ pressed }) => [styles.sectionLabelSpacing, { opacity: pressed ? 0.7 : 1 }]}
             >
-              <Text style={[styles.sectionLabel, styles.sectionLabelSpacing, { fontSize: sectionLabelFontSize, color: colors.deepTeal }]}>Theme</Text>
+              <Text style={[styles.sectionLabel, { fontSize: sectionLabelFontSize, color: colors.deepTeal }]}>Theme</Text>
             </Pressable>
 
             {/* Default theme options (always visible) */}
@@ -369,7 +375,14 @@ const styles = StyleSheet.create({
   sliderRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 8,
+    // The row is as tall as its 44pt tap targets; the negative margins keep
+    // the dots where they sat when the row was only as tall as its labels.
+    marginTop: -4,
+    marginBottom: -12,
+  },
+  sliderEdgeTouch: {
+    minHeight: 44,
+    justifyContent: "center",
   },
   sliderEdgeLabel: {
     // fontSize applied inline (sliderLabelFontSize).
@@ -388,7 +401,10 @@ const styles = StyleSheet.create({
   },
   sliderStopTouch: {
     flex: 1,
+    // A 44pt-tall tap target around the 10pt dot.
+    height: 44,
     alignItems: "center",
+    justifyContent: "center",
   },
   sliderStop: {
     width: 10,
