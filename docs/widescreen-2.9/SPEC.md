@@ -309,6 +309,9 @@ This replaces the Today, Reading and journaling-hub parts of sections 4 and 5 fo
 - **The same pencil is on every single-column Reading:** iPhone, the Duo cover and the upright open Duo. There it opens today's Journal entry full screen; leaving the entry returns to the Reading. (Before, these screens had no way to write about the reading.)
 - The top bar has text size (aA) and Expand at the right. Text size is on every reading screen, single column and expanded (see section 12).
 
+### Reading quote: one style everywhere (Dec 3)
+The single-column Reading (iPhone, Duo cover, upright open Duo) shows the Paths to Recovery quote in a white shadowed card, in Manrope semibold italic at about 22pt with a pale quote mark (`ReadingScreen.tsx`, `applicationQuote*`). The wide Reading shows it with **no card**: a large teal "“" mark at the left, the quote in **Lora italic at the reading's body size** in `colors.primary`, indented 34pt, and the reference ("Paths to Recovery, p. 89") small underneath (`ReadingWide.tsx`, `styles.quote`). **Use the wide style on every Reading.** Remove the `SanctuaryCard` around the phone quote and match the wide glyph, font, size, color, indent and reference; it keeps following the Text Size setting. With no card behind it, the quote text and the reading title use the body text color (`colors.onSurface`) instead of teal; the open-quote mark stays teal. Check the onboarding sample reading (`OnboardingFlow.tsx`, `quoteCard`) and match it too if it's meant to preview the Reading.
+
 ### Expand / collapse
 - **Reading:** Expand hides the Today list. The Reading fills the space beside the rail in two columns:
   - the reading on the left, with Thought for the Day, Today's practice and the dailypaths.org link in a fixed column (264pt) on the right

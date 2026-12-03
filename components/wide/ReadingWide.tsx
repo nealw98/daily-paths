@@ -222,7 +222,7 @@ export function ReadingWide({
 
   const article = (
     <>
-      <Text style={[wideType.bigTitle, styles.title, { color: colors.primaryContainer }]}>
+      <Text style={[wideType.bigTitle, styles.title, { color: colors.onSurface }]}>
         {reading.title}
       </Text>
       {/* The reading's date under its title, as on the phone Reading. */}
@@ -233,7 +233,7 @@ export function ReadingWide({
           <Text style={[styles.quoteGlyph, { color: colors.secondary }]}>{"“"}</Text>
           <Text
             maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
-            style={[bodyText, { fontFamily: fonts.loraItalic, lineHeight: Math.round(content.body.fontSize * 1.5), color: colors.primary }]}
+            style={[bodyText, { fontFamily: fonts.loraItalic, lineHeight: Math.round(content.body.fontSize * 1.5), color: colors.onSurface }]}
           >
             {renderInlineMarkdown(quote, { fontFamily: fonts.loraRegular })}
           </Text>

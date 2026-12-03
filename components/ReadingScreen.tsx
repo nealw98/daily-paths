@@ -231,11 +231,9 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
   // Sizing for the application quote and "Thought for the Day" — anchor
   // to the dynamic `bodyLargeFontSize` so the same visual ratios hold at
   // every text-size tier.
-  const quoteFontSize = Math.round(content.bodyLargeFontSize * (22 / 19));
-  const quoteLineHeight = Math.round(quoteFontSize * (27 / 22));
-  // Decorative open-quote glyph scales with quote text size. Ratio (~2.5×)
-  // matches the speaker card glyph proportion at the default text size.
-  const quoteGlyphSize = Math.round(quoteFontSize * 2.5) + 4;
+  // The quote's reference line: 14 at the default body size of 18, as on
+  // the wide Reading.
+  const referenceFontSize = Math.round(content.body.fontSize * (14 / 18));
   const thoughtFontSize = Math.round(content.bodyLargeFontSize * (21 / 19));
   const thoughtLineHeight = Math.round(thoughtFontSize * (27 / 21));
 
@@ -529,7 +527,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
 
               <View style={styles.pageIntro}>
                 <View style={styles.pageIntroCopy}>
-                  <Text style={[styles.pageTitle, pageTitleType, { color: colors.primaryContainer }]}>
+                  <Text style={[styles.pageTitle, pageTitleType, { color: colors.onSurface }]}>
                     {reading.title}
                   </Text>
                   <Text
@@ -547,63 +545,43 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                 </View>
               </View>
 
+              {/* The Paths to Recovery quote, in the wide Reading's style
+                  (ReadingWide.tsx, SPEC §11 "Reading quote: one style
+                  everywhere"): no card, a large teal open-quote mark, Lora
+                  italic at the reading's body size, and the reference small
+                  underneath. It follows the Text Size setting. */}
               {!!applicationQuote && (
-                <SanctuaryCard
-                  tone="lowest"
-                  style={[
-                    styles.applicationQuoteContainer,
-                    { backgroundColor: colors.surfaceContainerLowest },
-                  ]}
-                  contentStyle={styles.applicationQuoteContent}
-                >
-                  <View style={styles.applicationQuoteRow}>
-                    {/* The decorative glyph keeps the UI cap so, at large system
-                        sizes, it doesn't take the quote's width. */}
+                <View style={styles.applicationQuote}>
+                  <Text style={[styles.applicationQuoteGlyph, { color: colors.secondary }]}>{"“"}</Text>
+                  <Text
+                    maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
+                    style={[
+                      styles.applicationQuoteText,
+                      {
+                        fontSize: content.body.fontSize,
+                        lineHeight: Math.round(content.body.fontSize * 1.5),
+                        color: colors.onSurface,
+                      },
+                    ]}
+                  >
+                    {renderInlineMarkdown(applicationQuote, styles.quoteInlineItalic)}
+                  </Text>
+                  {!!applicationReference && (
                     <Text
+                      maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
                       style={[
-                        styles.applicationQuoteGlyph,
+                        styles.applicationReference,
                         {
-                          fontSize: quoteGlyphSize,
-                          lineHeight: Math.round(quoteGlyphSize * 1.2),
-                          marginTop: -Math.round(quoteGlyphSize * 0.22),
-                          color: colors.outlineVariant,
+                          fontSize: referenceFontSize,
+                          lineHeight: Math.round(referenceFontSize * (20 / 14)),
+                          color: colors.onSurfaceVariant,
                         },
                       ]}
                     >
-                      {"“"}
+                      {applicationReference}
                     </Text>
-                    <View style={styles.applicationQuoteColumn}>
-                      <Text
-                        maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
-                        style={[
-                          styles.applicationQuoteText,
-                          {
-                            fontSize: quoteFontSize,
-                            lineHeight: quoteLineHeight,
-                            color: colors.primary,
-                          },
-                        ]}
-                      >
-                        {renderInlineMarkdown(applicationQuote, styles.quoteInlineItalic)}
-                      </Text>
-                      {!!applicationReference && (
-                        <Text
-                          maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
-                          style={[
-                            styles.applicationReference,
-                            {
-                              fontSize: content.bodySmallFontSize,
-                              lineHeight: content.bodySmallLineHeight,
-                              color: colors.onSurfaceVariant,
-                            },
-                          ]}
-                        >
-                          {applicationReference}
-                        </Text>
-                      )}
-                    </View>
-                  </View>
-                </SanctuaryCard>
+                  )}
+                </View>
               )}
 
               {openingParagraphs.map((paragraph, index) => (
@@ -1163,49 +1141,30 @@ const styles = StyleSheet.create({
     ...staticTypography.h2,
     marginBottom: 12,
   },
-  applicationQuoteContainer: {
-    marginBottom: 20,
-    borderRadius: 12,
-    shadowColor: "#2D4C47",
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
-  },
-  applicationQuoteContent: {
-    paddingHorizontal: 32,
-    paddingVertical: 32,
-  },
-  applicationQuoteRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
+  applicationQuote: {
+    paddingLeft: 34,
+    marginBottom: 18,
   },
   applicationQuoteGlyph: {
+    position: "absolute",
+    left: 0,
+    top: -14,
     fontFamily: fonts.cormorantGaramondMedium,
-    marginTop: -4,
-  },
-  applicationQuoteColumn: {
-    flex: 1,
+    fontSize: 64,
+    lineHeight: 72,
   },
   applicationQuoteText: {
-    // fontSize/lineHeight set dynamically at the call site via
-    // quoteFontSize/quoteLineHeight so this scales with global text-size.
-    fontFamily: fonts.bodyFamilySemiBold,
-    textAlign: "left",
-    marginBottom: 10,
-    fontStyle: "italic",
-    fontWeight: "600",
+    // fontSize/lineHeight are set at the call site from the reading's body
+    // size so the quote follows the Text Size setting.
+    fontFamily: fonts.loraItalic,
   },
   quoteInlineItalic: {
-    fontFamily: fonts.bodyFamilySemiBold,
-    fontStyle: "italic",
-    fontWeight: "600",
+    // *Emphasis* inside the italic quote turns upright, as on the wide Reading.
+    fontFamily: fonts.loraRegular,
   },
   applicationReference: {
-    fontFamily: fonts.bodyFamilyRegular,
-    textAlign: "left",
-    letterSpacing: 0.2,
+    fontFamily: fonts.bodyFamily,
+    marginTop: 6,
   },
   practiceSection: {
     marginTop: 8,

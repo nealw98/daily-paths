@@ -482,12 +482,12 @@ function SampleReading({ onBack }: { onBack: () => void }) {
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.readingTitle}>{ONBOARDING_SAMPLE.title}</Text>
+        {/* The quote in the Reading's style (SPEC §11 "Reading quote: one
+            style everywhere"): no card, teal mark, Lora italic at body size. */}
         <View style={styles.quoteCard}>
           <Text style={styles.quoteGlyph}>“</Text>
-          <View style={styles.quoteCopy}>
-            <Text style={styles.quoteText}>{ONBOARDING_SAMPLE.quote}</Text>
-            <Text style={styles.quoteSource}>{ONBOARDING_SAMPLE.quoteSource}</Text>
-          </View>
+          <Text style={styles.quoteText}>{ONBOARDING_SAMPLE.quote}</Text>
+          <Text style={styles.quoteSource}>{ONBOARDING_SAMPLE.quoteSource}</Text>
         </View>
         {ONBOARDING_SAMPLE.body.map((paragraph, index) => (
           <Text key={paragraph} style={[styles.readingBody, index === 0 && styles.hookParagraph]}>
@@ -739,41 +739,31 @@ const styles = StyleSheet.create({
     fontSize: 36,
     lineHeight: 44,
     letterSpacing: -0.9,
-    color: colors.accent,
+    color: colors.onSurface,
   },
-  quoteCard: {
-    marginBottom: 20,
-    padding: 22,
-    borderRadius: 12,
-    backgroundColor: colors.surfaceContainerLowest,
-    flexDirection: "row",
-    gap: 10,
-    shadowColor: colors.heroGradientStart,
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
-  },
+  // Matches the Reading's quote (ReadingWide / ReadingScreen) at this
+  // page's body size of 19.
+  quoteCard: { paddingLeft: 34, marginBottom: 18 },
   quoteGlyph: {
-    marginTop: -11,
+    position: "absolute",
+    left: 0,
+    top: -14,
     fontFamily: fonts.cormorantGaramondMedium,
-    fontSize: 56,
-    lineHeight: 68,
-    color: "#C6D2CF",
+    fontSize: 64,
+    lineHeight: 72,
+    color: colors.secondary,
   },
-  quoteCopy: { flex: 1 },
   quoteText: {
-    fontFamily: fonts.bodyFamilySemiBold,
-    fontStyle: "italic",
+    fontFamily: fonts.loraItalic,
     fontSize: 19,
-    lineHeight: 26,
-    color: colors.accent,
+    lineHeight: 29,
+    color: colors.onSurface,
   },
   quoteSource: {
-    marginTop: 8,
-    fontFamily: fonts.bodyFamilyMedium,
-    fontSize: 12,
-    lineHeight: 18,
+    marginTop: 6,
+    fontFamily: fonts.bodyFamily,
+    fontSize: 15,
+    lineHeight: 21,
     color: colors.onSurfaceVariant,
   },
   readingBody: {
