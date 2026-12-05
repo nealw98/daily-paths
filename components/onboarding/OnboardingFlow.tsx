@@ -4,6 +4,7 @@ import {
   Animated,
   BackHandler,
   ImageBackground,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -72,6 +73,9 @@ export function OnboardingFlow({
   const cardRef = useRef<React.ComponentRef<typeof View>>(null);
   const rootRef = useRef<React.ComponentRef<typeof View>>(null);
   const lastTrackedPage = useRef<Page | null>(null);
+  // iOS: set when access is granted, so onAccessGranted waits for the paywall
+  // to finish closing (see onDismissed below).
+  const grantPending = useRef(false);
   // The flow's own size: the whole window on phones, the centered window on
   // wide screens. The preview overlay grows to fill it.
   const { width: windowWidth, height: windowHeight } = useCenteredWindow();
@@ -203,6 +207,16 @@ export function OnboardingFlow({
         }}
         onAccessGranted={() => {
           setPaywallOrigin(null);
+          // On iOS, wait until the paywall has finished closing. The dev
+          // "Paywall" button shows this flow inside its own full-screen
+          // modal, and closing both modals at the same instant left a black
+          // screen until the app restarted.
+          if (Platform.OS === "ios") grantPending.current = true;
+          else onAccessGranted?.();
+        }}
+        onDismissed={() => {
+          if (!grantPending.current) return;
+          grantPending.current = false;
           onAccessGranted?.();
         }}
       />

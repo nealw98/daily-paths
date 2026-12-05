@@ -72,6 +72,8 @@ interface NativePaywallProps {
   origin: "reflections" | "toolkit" | null;
   onClose: () => void;
   onAccessGranted: () => void;
+  /** iOS only: the modal has finished closing. */
+  onDismissed?: () => void;
 }
 
 export function NativePaywall({
@@ -79,6 +81,7 @@ export function NativePaywall({
   origin,
   onClose,
   onAccessGranted,
+  onDismissed,
 }: NativePaywallProps) {
   // On wide screens the paywall sits in the same centered window as
   // onboarding, so the review carousel pages by the window's width.
@@ -304,7 +307,10 @@ export function NativePaywall({
       presentationStyle="fullScreen"
       onRequestClose={handleClose}
       onShow={() => setInteractive(true)}
-      onDismiss={() => setInteractive(false)}
+      onDismiss={() => {
+        setInteractive(false);
+        onDismissed?.();
+      }}
     >
       <CenteredWindow>
       <View style={styles.root} pointerEvents={interactive ? "auto" : "none"}>
