@@ -363,7 +363,9 @@ function EntryPaneInner({
               { backgroundColor: hasContent ? colors.primaryContainer : colors.outlineVariant },
             ]}
           >
-            <Text style={[wideType.row, { color: colors.onPrimary }]}>
+            {/* "simple" breaking: Android's default measured this label a few
+                points short and cut it to "Save to" on tablets. */}
+            <Text textBreakStrategy="simple" numberOfLines={1} style={[wideType.row, { color: colors.onPrimary }]}>
               {saving ? "Saving…" : editing ? "Save changes" : "Save to Notebook"}
             </Text>
           </Pressable>

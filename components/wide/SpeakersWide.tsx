@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 40 },
   featured: {
     alignSelf: "stretch",
-    maxWidth: 420,
+    maxWidth: "90%",
     marginTop: 18,
     marginHorizontal: "auto",
     padding: 18,

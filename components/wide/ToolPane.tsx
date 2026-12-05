@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import { layout, wideType } from "../../constants/theme";
+import { pct, TOOL_COLUMN_FRACTION } from "../../constants/wideLayout";
 import { useTheme } from "../../hooks/useTheme";
 import { useJournalStorage, type JournalEntry } from "../../hooks/useJournalStorage";
 import { getCategoryById, type EntryType } from "../../constants/journalCategories";
@@ -130,7 +131,7 @@ function ToolPaneInner({ entryType, memory }: { entryType: EntryType; memory?: P
 
   return (
     <View style={[styles.root, !pane && styles.screen, { backgroundColor: colors.surface, paddingTop: insets.top + 6 }]}>
-      <View style={styles.column}>
+      <View style={[styles.column, !pane && styles.screenColumn]}>
         <View style={styles.topBar}>
           {topLeft}
           <PaneExpandButton onPress={expand} onCollapse={leaveScreen} />
@@ -208,7 +209,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 24 },
   // Full screen: one readable column in the middle.
   screen: { alignItems: "center" },
-  column: { flex: 1, width: "100%", maxWidth: 680 },
+  column: { flex: 1, width: "100%" },
+  screenColumn: { maxWidth: pct(TOOL_COLUMN_FRACTION) },
   caps: { textTransform: "uppercase" },
   dim: { opacity: 0.5 },
   topBar: {

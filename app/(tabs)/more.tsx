@@ -26,6 +26,7 @@ import { useAnalytics } from "../../utils/analytics";
 import { shareApp, openAppStoreForRating } from "../../utils/rateShareTracking";
 import { qaLog } from "../../utils/qaLog";
 import { fonts, typography, shadows, wideType } from "../../constants/theme";
+import { pct, SETTINGS_COLUMN_FRACTION } from "../../constants/wideLayout";
 import { useWideLayout } from "../../hooks/useLayoutMode";
 import { TealHeader } from "../../components/shared/TealHeader";
 import { PageTitle } from "../../components/ui/PageTitle";
@@ -554,7 +555,7 @@ const styles = StyleSheet.create({
   },
   wideColumn: {
     width: "100%",
-    maxWidth: 560,
+    maxWidth: pct(SETTINGS_COLUMN_FRACTION),
     alignSelf: "center",
   },
   scrollContent: {

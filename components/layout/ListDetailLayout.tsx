@@ -1,24 +1,23 @@
 // List-detail container for the wide Today (SPEC §11), copied from Sober
-// Dailies: a fixed-width list pane, a hairline divider and a flexible detail
+// Dailies: a list pane sized as a share of the width (constants/wideLayout.ts), a hairline divider and a flexible detail
 // pane. Purely presentational: the caller decides when to use it
 // (useWideLayout) and owns the selection, because that is where fold and
 // rotate continuity lives.
 import React from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from "react-native";
 import { useTheme } from "../../hooks/useTheme";
-
-export const LIST_PANE_WIDTH = 380;
+import { pct, TODAY_LIST_FRACTION } from "../../constants/wideLayout";
 
 export function ListDetailLayout({
   list,
   detail,
-  listWidth = LIST_PANE_WIDTH,
+  listWidth = pct(TODAY_LIST_FRACTION),
   style,
 }: {
   list: React.ReactNode;
   /** The open item's content. */
   detail: React.ReactNode;
-  listWidth?: number;
+  listWidth?: DimensionValue;
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();

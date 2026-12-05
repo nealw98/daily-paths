@@ -13,6 +13,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { Ionicons, MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
 import { fonts, layout, wideType } from "../../constants/theme";
+import { READING_ASIDE_FRACTION } from "../../constants/wideLayout";
 import { useTheme } from "../../hooks/useTheme";
 import { useTypography } from "../../hooks/useTypography";
 import type { DailyReading } from "../../types/readings";
@@ -57,8 +58,10 @@ type Props = {
   variant?: "pane" | "screen";
 };
 
-const READING_MAX_WIDTH = 600;
-const ASIDE_WIDTH = 264;
+// The right column is a share of the page, as on the Duo (constants/wideLayout.ts).
+// The reading fills what is left, so its line length matches the Duo too.
+const ASIDE_FALLBACK_WIDTH = 264;
+const PAGE_LEFT = 18;
 const RELATED_URL = "https://dailypaths.org";
 
 const paragraphs = (text?: string | null) =>
@@ -98,6 +101,8 @@ export function ReadingWide({
   // Kept locally so the heart flips at once, as on the phone Reading.
   const [bookmarked, setBookmarked] = useState(isBookmarked);
   useEffect(() => setBookmarked(isBookmarked), [isBookmarked]);
+  const [pageWidth, setPageWidth] = useState(0);
+  const asideWidth = pageWidth > 0 ? Math.round(pageWidth * READING_ASIDE_FRACTION) : ASIDE_FALLBACK_WIDTH;
 
   // A new day starts at the top.
   useEffect(() => {
@@ -187,7 +192,7 @@ export function ReadingWide({
   // centered on it, text size and Collapse (or Back) at its right.
   const pageBar = (
     <View style={[styles.pageBar, { paddingTop: insets.top + 6 }]}>
-      <View style={styles.pageBarCenter} pointerEvents="box-none">
+      <View style={[styles.pageBarCenter, { right: asideWidth + 24 }]} pointerEvents="box-none">
         {dayNav}
       </View>
       {!inPane && !expandedRoute ? <BackLink /> : <View />}
@@ -375,7 +380,7 @@ export function ReadingWide({
         <ScrollView
           ref={scrollRef}
           style={styles.flex}
-          contentContainerStyle={[styles.paneContent, { paddingBottom: Math.max(insets.bottom, 24) + 16 }]}
+          contentContainerStyle={[{ paddingBottom: Math.max(insets.bottom, 24) + 16 }]}
           showsVerticalScrollIndicator={false}
         >
           {article}
@@ -387,7 +392,10 @@ export function ReadingWide({
   }
 
   return (
-    <View style={[styles.page, { backgroundColor: colors.surface }]}>
+    <View
+      style={[styles.page, { backgroundColor: colors.surface }]}
+      onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}
+    >
       {pageBar}
       <View style={styles.root}>
         {/* Left: the reading */}
@@ -411,7 +419,7 @@ export function ReadingWide({
 
         {/* Right: a fixed column beside the reading */}
         <ScrollView
-          style={styles.aside}
+          style={[styles.aside, { width: asideWidth }]}
           contentContainerStyle={[
             styles.asideContent,
             { paddingTop: 10, paddingBottom: Math.max(insets.bottom, 24) },
@@ -433,12 +441,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingLeft: 18,
+    paddingLeft: PAGE_LEFT,
     paddingRight: 16,
     marginBottom: 6,
   },
-  pageBarCenter: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center" },
-  root: { flex: 1, flexDirection: "row", paddingLeft: 18 },
+  // Centered over the reading column (right is set from the aside width).
+  pageBarCenter: { position: "absolute", left: PAGE_LEFT, bottom: 0, alignItems: "center" },
+  root: { flex: 1, flexDirection: "row", paddingLeft: PAGE_LEFT },
   pressed: { opacity: 0.8 },
   caps: { textTransform: "uppercase" },
 
@@ -450,7 +459,6 @@ const styles = StyleSheet.create({
   controlsPane: { flex: 1, justifyContent: "space-between" },
   expandGap: { marginLeft: 8 },
   paneRoot: { flex: 1, paddingHorizontal: 24 },
-  paneContent: { maxWidth: READING_MAX_WIDTH + 40 },
   paneAside: { gap: 12, marginTop: 28 },
   arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   controlGap: { width: 8 },
@@ -467,7 +475,7 @@ const styles = StyleSheet.create({
   articleContent: { paddingBottom: 64 },
   title: { marginTop: 10 },
   dateLine: { marginTop: 4, marginBottom: 18 },
-  quote: { paddingLeft: 34, marginBottom: 18, maxWidth: READING_MAX_WIDTH },
+  quote: { paddingLeft: 34, marginBottom: 18 },
   quoteGlyph: {
     position: "absolute",
     left: 0,
@@ -477,9 +485,8 @@ const styles = StyleSheet.create({
     lineHeight: 72,
   },
   reference: { marginTop: 6 },
-  body: { maxWidth: READING_MAX_WIDTH, gap: 14 },
+  body: { gap: 14 },
   actionsRow: {
-    maxWidth: READING_MAX_WIDTH,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -493,10 +500,10 @@ const styles = StyleSheet.create({
     gap: 8,
     minHeight: 44,
   },
-  feedback: { maxWidth: READING_MAX_WIDTH, marginTop: 8 },
+  feedback: { marginTop: 8 },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 64 },
 
-  aside: { width: ASIDE_WIDTH, flexGrow: 0 },
+  aside: { flexGrow: 0 },
   asideContent: { paddingLeft: 20, paddingRight: 16, gap: 12 },
   thought: { padding: 18, borderRadius: layout.borderRadius, gap: 6 },
   thoughtLabel: { color: "rgba(255,255,255,0.8)", textAlign: "center" },

@@ -40,6 +40,9 @@ import NavigationRail, { RAIL_WIDTH, railBand } from "../navigation/NavigationRa
 // Extra edge margin where the Duo reports no inset.
 const DUO_EDGE_TOP = 14;
 const DUO_EDGE_SIDE = 10;
+// Left margin on tablets (edge rail, no strip). Content there otherwise sits
+// right against the bezel; the Duo gets DUO_EDGE_SIDE from its own rule.
+const TABLET_EDGE_LEFT = 16;
 
 // Which side's safe strip can hold the tab rail (the Duo), or null when
 // neither strip is wide enough.
@@ -92,14 +95,19 @@ export default function SideInsetGuard({ children }: { children: React.ReactNode
   const side = stripSide(insets);
   const roomy = navOn && side != null;
   const padTop = roomy && insets.top === 0 ? DUO_EDGE_TOP : 0;
-  const extraLeft = roomy && side === "right" && insets.left === 0 ? DUO_EDGE_SIDE : 0;
+  const showEdgeRail = navOn && side == null && isOpenCanvas(width, height);
+  const extraLeft =
+    roomy && side === "right" && insets.left === 0
+      ? DUO_EDGE_SIDE
+      : showEdgeRail && insets.left === 0
+        ? TABLET_EDGE_LEFT
+        : 0;
   const extraRight = roomy && side === "left" && insets.right === 0 ? DUO_EDGE_SIDE : 0;
   const edge = useMemo(
     () => ({ top: padTop, left: extraLeft, right: extraRight }),
     [padTop, extraLeft, extraRight],
   );
   const showStripRail = navOn && side != null;
-  const showEdgeRail = navOn && side == null && isOpenCanvas(width, height);
   const railShowing = showStripRail || showEdgeRail;
   // The Duo's status cluster lives in its strip: a side strip, or the top
   // strip when the inner display is held upright. iPad's top inset is far
