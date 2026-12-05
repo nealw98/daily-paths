@@ -3,8 +3,6 @@ import {
   ActivityIndicator,
   Linking,
   Modal,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
   ScrollView,
   StyleSheet,
   Text,
@@ -37,33 +35,23 @@ import { CenteredWindow, useCenteredWindow } from "../layout/CenteredWindow";
 const TARGET_OFFERING_ID = "android_unlock";
 const FALLBACK_PRICE = "$4.99";
 
-const REVIEWS = [
-  {
-    title: "Life saver",
-    copy: "I found this app by chance. Was it chance or was it God? I wanted something to help me keep focus at the beginning of my day. It is easy to use and I like that it follows the Al-Anon literature. If you are looking for a little help to start your day or an anytime reminder throughout the day, this app will do it. Thanks.",
-    reviewer: "Ilww99",
-  },
-  {
-    title: "A reading anytime I want",
-    copy: "Whether I’m out running errands, or even at home, it’s nice to pull up the app and have a reading anytime I want. And so much more—speakers, journal, prayers! Wow, an excellent resource!",
-    reviewer: "martymouse56",
-  },
-  {
-    title: "Interesting Sharings",
-    copy: "The daily readings are brief and a visual sharing of ways to understand how the Program works. I find them interesting, practical, and think about them more than once as I continue my day.",
-    reviewer: "Patron of the Program",
-  },
-  {
-    title: "Putting it all together…",
-    copy: "Having been in the program for nearly a year, I was finding it hard to keep all my reflections, readings and such all together. I was also looking for something to provide me with prompts… this nails it and I love it so much. I appreciate the space to collect my thoughts. This is really supportive of my journey. Thank you.",
-    reviewer: "noodleheadpig",
-  },
-  {
-    title: "Great app",
-    copy: "This app helps keep me grounded in my Al-Anon program. Its daily reflections, prayers, gratitude journal, etc., help keep me firmly planted in today.",
-    reviewer: "roksteezy",
-  },
+// Google Play's rating, shown under the checklist. A constant: update it
+// each release from the Play Console.
+const PLAY_RATING = { value: "4.9", count: 34 };
+
+const INCLUDED = [
+  "Daily readings and reminders",
+  "A private journal with prompts",
+  "Downloadable speaker talks",
+  "No subscription, no ads",
+  "Every future update included",
 ] as const;
+
+// One review, word for word from Google Play (first name and last initial).
+const REVIEW = {
+  copy: "Thank you!! My local library has a limited selection regarding recovery and healing. This $5 purchase is HELPING DAILY!",
+  reviewer: "Lee A., Google Play review",
+};
 
 type BusyAction = "purchase" | "restore" | "dev" | null;
 
@@ -84,16 +72,13 @@ export function NativePaywall({
   onDismissed,
 }: NativePaywallProps) {
   // On wide screens the paywall sits in the same centered window as
-  // onboarding, so the review carousel pages by the window's width.
-  const { wide, width } = useCenteredWindow();
-  const reviewWidth = width;
-  const reviewScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // onboarding.
+  const { wide } = useCenteredWindow();
   const shownForOpen = useRef(false);
   const [selectedPackage, setSelectedPackage] = useState<PurchasesPackage | null>(null);
   const [loadingPackage, setLoadingPackage] = useState(false);
   const [busyAction, setBusyAction] = useState<BusyAction>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [reviewIndex, setReviewIndex] = useState(0);
   const [interactive, setInteractive] = useState(false);
   const showPreviewControls = isInternalBuild();
   const { refresh, refreshLifetimeAccess } = useSubscriptionContext();
@@ -148,7 +133,6 @@ export function NativePaywall({
     }
     if (shownForOpen.current) return;
     shownForOpen.current = true;
-    setReviewIndex(0);
     setBusyAction(null);
     trackPaywallShown();
     void loadPackage();
@@ -277,16 +261,6 @@ export function NativePaywall({
     }
   }, [busyAction, onAccessGranted, refreshLifetimeAccess, showPreviewControls]);
 
-  const handleReviewScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const nextIndex = Math.round(event.nativeEvent.contentOffset.x / reviewWidth);
-    setReviewIndex(Math.max(0, Math.min(REVIEWS.length - 1, nextIndex)));
-  };
-
-  const showReview = (index: number) => {
-    setReviewIndex(index);
-    reviewScrollRef.current?.scrollTo({ x: index * reviewWidth, animated: true });
-  };
-
   const price = selectedPackage?.product.priceString ?? FALLBACK_PRICE;
   const purchaseDisabled = loadingPackage || !selectedPackage || busyAction !== null;
   const purchaseLabel =
@@ -296,7 +270,7 @@ export function NativePaywall({
         ? "Loading purchase…"
         : !selectedPackage
           ? "Purchase unavailable"
-          : `Unlock everything — ${price}`;
+          : `Get lifetime access — ${price}`;
 
   return (
     <Modal
@@ -350,48 +324,34 @@ export function NativePaywall({
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.title}>Lifetime access</Text>
-          <View style={styles.offerRow}>
-            <Text style={styles.offerPrice} numberOfLines={1}>
-              {price}
-              <Text style={styles.offerNote}> pay once</Text>
-            </Text>
-          </View>
-          <View style={styles.ratingSummary} accessibilityLabel="4.9 out of 5 from 84 ratings">
-            <Text style={styles.ratingStars}>★★★★★</Text>
-            <Text style={styles.ratingValue}>4.9</Text>
-            <Text style={styles.ratingText}>· 84 ratings</Text>
-          </View>
+          <Text style={styles.title}>Yours for life</Text>
+          <Text style={styles.subtitle}>Your Al-Anon companion, with you wherever you go.</Text>
+          <Text style={styles.offerNote}>
+            <Text style={styles.offerPrice}>{price}</Text>
+            {"  "}one-time payment
+          </Text>
 
-          <ScrollView
-            ref={reviewScrollRef}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            decelerationRate="fast"
-            snapToInterval={reviewWidth}
-            onMomentumScrollEnd={handleReviewScroll}
-            style={styles.reviewCarousel}
-          >
-            {REVIEWS.map((review) => (
-              <View key={review.title} style={[styles.reviewSlide, { width: reviewWidth }]}>
-                <Text style={styles.reviewCopy}>“{review.copy}”</Text>
-                <Text style={styles.reviewer}>— {review.reviewer}</Text>
+          <View style={styles.includedCard} accessibilityRole="list">
+            {INCLUDED.map((item) => (
+              <View key={item} style={styles.includedRow} accessible accessibilityLabel={item}>
+                <Ionicons name="checkmark" size={20} color={colors.secondary} />
+                <Text style={styles.includedText}>{item}</Text>
               </View>
             ))}
-          </ScrollView>
+          </View>
 
-          <View style={styles.dots} accessibilityRole="tablist">
-            {REVIEWS.map((review, index) => (
-              <TouchableOpacity
-                key={review.title}
-                onPress={() => showReview(index)}
-                style={[styles.dot, reviewIndex === index && styles.dotActive]}
-                accessibilityRole="tab"
-                accessibilityLabel={`Review ${index + 1} of ${REVIEWS.length}`}
-                accessibilityState={{ selected: reviewIndex === index }}
-              />
-            ))}
+          <View
+            style={styles.ratingSummary}
+            accessible
+            accessibilityLabel={`${PLAY_RATING.value} out of 5 stars from ${PLAY_RATING.count} ratings on Google Play`}
+          >
+            <Text style={styles.ratingStars}>★★★★★</Text>
+            <Text style={styles.ratingValue}>{PLAY_RATING.value}</Text>
+            <Text style={styles.ratingText}>· {PLAY_RATING.count} ratings on Google Play</Text>
+          </View>
+          <View accessible>
+            <Text style={styles.reviewCopy}>“{REVIEW.copy}”</Text>
+            <Text style={styles.reviewer}>— {REVIEW.reviewer}</Text>
           </View>
         </ScrollView>
 
@@ -427,7 +387,7 @@ export function NativePaywall({
                 <Text style={styles.purchaseText}>{purchaseLabel}</Text>
               </LinearGradient>
             </TouchableOpacity>
-            <Text style={styles.checkoutNote}>No subscription or recurring charges.</Text>
+            <Text style={styles.checkoutNote}>One-time purchase through Google Play. No subscription.</Text>
             <View style={styles.legalRow}>
               <TouchableOpacity
                 activeOpacity={0.7}
@@ -491,44 +451,66 @@ const styles = StyleSheet.create({
     color: "rgba(255,255,255,0.88)",
   },
   contentScroll: { flex: 1 },
-  content: { paddingTop: 20, paddingBottom: 16 },
+  content: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 16 },
   title: {
-    paddingHorizontal: 20,
-    fontFamily: fonts.cormorantGaramondMedium,
+    fontFamily: fonts.cormorantGaramondSemiBold,
     fontSize: 34,
-    lineHeight: 43,
+    lineHeight: 40,
     letterSpacing: -0.5,
     color: colors.onSurface,
   },
-  offerRow: {
+  subtitle: {
     marginTop: 4,
-    paddingHorizontal: 20,
-  },
-  offerPrice: {
-    fontFamily: fonts.bodyFamilySemiBold,
-    fontSize: 21,
-    lineHeight: 28,
-    color: colors.accent,
-  },
-  offerNote: {
     fontFamily: fonts.bodyFamily,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 15,
+    lineHeight: 22,
     color: colors.onSurfaceVariant,
   },
+  offerNote: {
+    marginTop: 6,
+    fontFamily: fonts.bodyFamily,
+    fontSize: 15,
+    lineHeight: 30,
+    color: colors.onSurfaceVariant,
+  },
+  offerPrice: {
+    fontFamily: fonts.bodyFamilyBold,
+    fontSize: 24,
+    lineHeight: 30,
+    color: colors.secondary,
+  },
+  includedCard: {
+    marginTop: 18,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    gap: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.surfaceContainerHighest,
+    backgroundColor: colors.surfaceContainerLowest,
+  },
+  includedRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  includedText: {
+    flex: 1,
+    fontFamily: fonts.bodyFamily,
+    fontSize: 16,
+    lineHeight: 22,
+    color: colors.onSurface,
+  },
   ratingSummary: {
-    marginTop: 26,
+    marginTop: 18,
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "center",
     alignItems: "baseline",
-    gap: 7,
+    gap: 5,
   },
   ratingStars: {
     fontFamily: fonts.bodyFamilySemiBold,
     fontSize: 13,
     lineHeight: 18,
     letterSpacing: 2,
-    color: "#D6922B",
+    color: "#B8761A",
   },
   ratingValue: {
     fontFamily: fonts.bodyFamilySemiBold,
@@ -537,37 +519,28 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
   },
   ratingText: {
-    fontFamily: fonts.bodyFamilyMedium,
+    fontFamily: fonts.bodyFamily,
     fontSize: 13,
     lineHeight: 18,
     color: colors.onSurfaceVariant,
   },
-  reviewCarousel: { marginTop: 16 },
-  reviewSlide: { paddingHorizontal: 34, alignItems: "center" },
   reviewCopy: {
+    marginTop: 8,
+    marginHorizontal: 12,
     fontFamily: fonts.loraItalic,
-    fontSize: 17,
-    lineHeight: 27,
+    fontSize: 16,
+    lineHeight: 25,
     color: colors.onSurface,
     textAlign: "center",
   },
   reviewer: {
-    marginTop: 9,
+    marginTop: 6,
     fontFamily: fonts.bodyFamilyMedium,
     fontSize: 12,
     lineHeight: 18,
     color: colors.onSurfaceVariant,
     textAlign: "center",
   },
-  dots: {
-    minHeight: 30,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 7,
-  },
-  dot: { width: 8, height: 8, borderRadius: 999, backgroundColor: colors.outlineVariant },
-  dotActive: { width: 22, backgroundColor: colors.accent },
   checkoutSafeArea: {
     backgroundColor: colors.surface,
     borderTopWidth: StyleSheet.hairlineWidth,

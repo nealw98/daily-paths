@@ -463,3 +463,55 @@ A user asked for a lock because journal entries are sensitive. This adds an opti
 - A draft in progress survives a lock and unlock.
 - Cancel, fail and passcode-fallback paths. Turning the lock off requires authentication.
 - Removing the device passcode turns the lock off cleanly.
+
+## 14. Android onboarding and paywall (Dec 5)
+
+Only new Android users who haven't paid see this (`app/_layout.tsx`: `gate === "paywall"`). iOS is a paid download and never sees it. Its job: show what the app is, then sell the $4.99 lifetime purchase. Mock: the canvas page "Onboarding (Android)", bottom row ("Proposed"): https://claude.ai/artifact/N1UwuYpyvjY4NKdXdboKAg#page-onboarding. Code: `components/onboarding/OnboardingFlow.tsx` and `NativePaywall.tsx`. Keep the teal band with the "Daily Paths" wordmark, the colors, the gradient button, `CenteredWindow` on wide screens, the analytics events (keep the existing page keys so the funnel stays comparable) and the Dev Skip in preview builds.
+
+### Screen 1 of 3: what it is
+- Band: "1 of 3" on the left, **Skip** on the right (opens the paywall, as now).
+- Small caps label in `colors.secondary`: **DAILY AL-ANON REFLECTIONS**.
+- Headline (Cormorant 34/600): **A reading for every day of the year**.
+- Line under it (Manrope 15, `onSurfaceVariant`): **Original reflections grounded in the Steps, Traditions and Concepts, written for family and friends of alcoholics.**
+- **Keep the fixed sample** ("Assets Hidden in Faults", `ONBOARDING_SAMPLE`, image `reflections-41`). It's the July 20 reading, so the card label becomes **"Sample · July 20 reflection"** (not "Sample Reflection"), so nobody thinks it's today's.
+- Under the hook line inside the card: **"Read the full sample ›"** (Manrope 14/600, `colors.secondary`). The whole card opens the sample. **Remove the separate "Preview the reading" pill.**
+- Pinned button: **Continue** → screen 2.
+
+### The opened sample
+- Opens as now (grows out of the card; reduce-motion respected).
+- A small caps label above the title: **"Sample reflection · July 20"**.
+- **New pinned footer**: a short hint "Scroll for the practice and thought for the day" (Manrope 13, centered, `onSurfaceVariant`) above a **Continue** button that goes straight to screen 2 (closing the sample on the way). "‹ Back" in the band still returns to screen 1.
+
+### Screen 2 of 3: what's inside
+- Band: "‹ Back" on the left, "2 of 3" on the right.
+- Headline (Cormorant 32/600): **Your program, all in one place**. Line under it: **Start the day with the reading, then come back whenever you need a moment.**
+- Four rows in the Today **Step 1 row style** (section 10: teal block with a white glyph, title, one line; no chevron, **not tappable**):
+  - **Read** — A new reflection each day, with a practice and a thought for the day.
+  - **Write** — Journal, gratitude list, Spot Check and Nightly Review.
+  - **Listen** — 41 Al-Anon speaker talks to stream or download. (Use the real count from the speakers list, not a fixed number.)
+  - **Pray** — The Serenity Prayer, Just for Today and more, plus your own.
+- These replace the six feature tiles.
+- Pinned button: **Continue** → the paywall (replaces "Unlock the app").
+
+### Screen 3 of 3: the offer (`NativePaywall`)
+- Band: close ✕ on the right (returns to screen 1, as now); Dev Skip on the left in preview builds only.
+- Headline (Cormorant 34/600): **Yours for life**.
+- Line under it (Manrope 15, `onSurfaceVariant`): **Your Al-Anon companion, with you wherever you go.**
+- Price line: **{price}** (Manrope 24/700, `colors.secondary`, from RevenueCat's `priceString`; fallback `$4.99`) followed by **"one-time payment"** (Manrope 15, `onSurfaceVariant`).
+- A white card with five check rows (teal check, Manrope 16):
+  - Daily readings and reminders
+  - A private journal with prompts
+  - Downloadable speaker talks
+  - No subscription, no ads
+  - Every future update included
+- Rating line, centered: **★★★★★ 4.9 · 34 ratings on Google Play** (a constant; update it each release).
+- **One fixed review, word for word, from Google Play**:
+  "Thank you!! My local library has a limited selection regarding recovery and healing. This $5 purchase is HELPING DAILY!" — **Lee A., Google Play review**
+  (First name and last initial only, for anonymity.) **Remove the review carousel, its dots and the `REVIEWS` array** of App Store reviews.
+- Pinned: the button **"Get lifetime access — {price}"** (loading, busy and error states as now), then "One-time purchase through Google Play. No subscription.", then Restore Purchase · Terms · Privacy as now.
+- Must fit without scrolling on a typical Android phone at default font size; it may scroll on small phones or large font sizes.
+
+### Test
+- A new Android install (or the QA replay): 1 → sample → Continue → 2 → Continue → offer; Skip from 1; Back from 2 and from the sample; ✕ on the offer.
+- Price comes from Google Play; fallback when offline. Purchase, Restore and the error message still work.
+- Phone, Android tablet / wide window (centered window), large font size. TalkBack reads the card, rows and checklist in order.

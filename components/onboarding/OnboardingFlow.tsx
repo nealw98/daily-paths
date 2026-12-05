@@ -15,19 +15,12 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
 
 import { fallbackColors as colors, fonts } from "../../constants/theme";
 import { ONBOARDING_SAMPLE } from "../../constants/onboardingSample";
-import {
-  Book,
-  Feather,
-  LeafOnWater,
-  Microphone,
-  MoonOnWater,
-  Seedling,
-  SoftExhale,
-} from "../icons";
+import { Book } from "../icons";
+import { supabase } from "../../lib/supabase";
 import { useAnalytics } from "../../utils/analytics";
 import { qaLog } from "../../utils/qaLog";
 import { NativePaywall } from "./NativePaywall";
@@ -37,20 +30,65 @@ const SAMPLE_IMAGE = require("../../assets/reflections/reflections-41.webp");
 
 type Page = "reflections" | "toolkit";
 type CardRect = { top: number; left: number; width: number; height: number };
-type FeatureIcon = React.ComponentType<{
-  size?: number;
-  color?: string;
-  strokeWidth?: number;
-}>;
 
-const FEATURES: Array<{ label: string; Icon: FeatureIcon }> = [
-  { label: "Private journal", Icon: Feather },
-  { label: "Gratitude practice", Icon: Seedling },
-  { label: "Spot check tool", Icon: SoftExhale },
-  { label: "Nightly Reviews", Icon: MoonOnWater },
-  { label: "Essential prayers", Icon: LeafOnWater },
-  { label: "Speaker talks & downloads", Icon: Microphone },
+// Screen 2's rows (SPEC §14), in the Today "Step 1" row style but not
+// tappable. Glyphs match the app's own: the journal tool, the Speakers and
+// Prayers tabs.
+const INSIDE_ROWS: Array<{
+  title: string;
+  line: (speakerCount: number | null) => string;
+  renderIcon: (color: string) => React.ReactNode;
+}> = [
+  {
+    title: "Read",
+    line: () => "A new reflection each day, with a practice and a thought for the day.",
+    renderIcon: (color) => <Ionicons name="book-outline" size={32} color={color} />,
+  },
+  {
+    title: "Write",
+    line: () => "Journal, gratitude list, Spot Check and Nightly Review.",
+    renderIcon: (color) => <Ionicons name="create-outline" size={32} color={color} />,
+  },
+  {
+    title: "Listen",
+    line: (count) =>
+      count ? `${count} Al-Anon speaker talks to stream or download.` : "Al-Anon speaker talks to stream or download.",
+    renderIcon: (color) => <MaterialIcons name="record-voice-over" size={32} color={color} />,
+  },
+  {
+    title: "Pray",
+    line: () => "The Serenity Prayer, Just for Today and more, plus your own.",
+    renderIcon: (color) => <MaterialCommunityIcons name="hands-pray" size={32} color={color} />,
+  },
 ];
+
+// The real number of talks, for the Listen row. Onboarding sits outside the
+// tabs' SpeakersProvider, so it asks for just the count; offline it stays
+// null and the row leaves the number out.
+function useSpeakerCount(): number | null {
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    supabase
+      .from("speakers")
+      .select("id", { count: "exact", head: true })
+      .then(({ count: total, error }) => {
+        if (!alive) return;
+        if (error) {
+          qaLog("onboarding", "Speaker count failed", { error: error.message });
+          return;
+        }
+        if (typeof total === "number" && total > 0) setCount(total);
+      })
+      .then(undefined, (error: unknown) => {
+        qaLog("onboarding", "Speaker count failed", { error: String(error) });
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return count;
+}
 
 interface OnboardingFlowProps {
   initialPaywallOrigin?: Page | null;
@@ -142,6 +180,20 @@ export function OnboardingFlow({
     });
   }, [previewProgress, reduceMotion, trackOnboardingSampleClosed]);
 
+  // The sample's pinned Continue: straight to screen 2, closing the sample on
+  // the way (no shrink back into a card that is no longer on screen).
+  const continueFromSample = useCallback(() => {
+    qaLog("onboarding", "Sample reflection closed");
+    qaLog("onboarding", "Advanced to toolkit page", { from: "sample" });
+    trackOnboardingSampleClosed();
+    previewProgress.stopAnimation();
+    setPreviewVisible(false);
+    previewProgress.setValue(0);
+    setPage("toolkit");
+  }, [previewProgress, trackOnboardingSampleClosed]);
+
+  const speakerCount = useSpeakerCount();
+
   useEffect(() => {
     if (!previewVisible) return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -193,6 +245,7 @@ export function OnboardingFlow({
         />
       ) : (
         <ToolkitPage
+          speakerCount={speakerCount}
           onBack={() => setPage("reflections")}
           onUnlock={() => openPaywall("toolkit")}
         />
@@ -264,7 +317,7 @@ export function OnboardingFlow({
               },
             ]}
           >
-            <SampleReading onBack={closePreview} />
+            <SampleReading onBack={closePreview} onContinue={continueFromSample} />
           </Animated.View>
         </Animated.View>
       ) : null}
@@ -316,10 +369,10 @@ function ReflectionsPage({
               accessibilityLabel="Close onboarding replay"
             >
               <Ionicons name="close" size={20} color="rgba(255,255,255,0.96)" />
-              <Text style={styles.bandMeta}>1 of 2</Text>
+              <Text style={styles.bandMeta}>1 of 3</Text>
             </TouchableOpacity>
           ) : (
-            <Text style={styles.bandMeta}>1 of 2</Text>
+            <Text style={styles.bandMeta}>1 of 3</Text>
           )
         }
         right={
@@ -338,9 +391,10 @@ function ReflectionsPage({
         contentContainerStyle={styles.reflectionsContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.pageOneHeadline}>Bring focus and insight to your day</Text>
+        <Text style={styles.eyebrow}>Daily Al-Anon reflections</Text>
+        <Text style={styles.pageOneHeadline}>A reading for every day of the year</Text>
         <Text style={styles.pageOneBenefit}>
-          Brief, practical readings that deepen your understanding and help you put the program into practice.
+          Original reflections grounded in the Steps, Traditions and Concepts, written for family and friends of alcoholics.
         </Text>
 
         <View ref={cardRef} collapsable={false} style={styles.sampleCardShadow}>
@@ -349,7 +403,7 @@ function ReflectionsPage({
             onPress={onOpenPreview}
             style={styles.sampleCard}
             accessibilityRole="button"
-            accessibilityLabel="Preview the reading Assets Hidden in Faults"
+            accessibilityLabel={`Sample, July 20 reflection: ${ONBOARDING_SAMPLE.title}. ${ONBOARDING_SAMPLE.hook} Read the full sample.`}
           >
             <ImageBackground
               source={SAMPLE_IMAGE}
@@ -364,26 +418,17 @@ function ReflectionsPage({
               >
                 <View style={styles.sampleLabelRow}>
                   <Book size={18} color="rgba(255,255,255,0.80)" />
-                  <Text style={styles.sampleLabel}>Sample Reflection</Text>
+                  <Text style={styles.sampleLabel}>Sample · July 20 reflection</Text>
                 </View>
                 <Text style={styles.sampleTitle}>{ONBOARDING_SAMPLE.title}</Text>
               </LinearGradient>
             </ImageBackground>
             <View style={styles.sampleCardBottom}>
               <Text style={styles.sampleThought}>“{ONBOARDING_SAMPLE.hook}”</Text>
+              <Text style={styles.sampleCtaText}>Read the full sample ›</Text>
             </View>
           </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={onOpenPreview}
-          style={styles.sampleCtaRow}
-          accessibilityRole="button"
-          accessibilityLabel="Preview the reading Assets Hidden in Faults"
-        >
-          <Text style={styles.sampleCtaText}>Preview the reading</Text>
-          <Ionicons name="chevron-forward" size={16} color={colors.heroGradientEnd} />
-        </TouchableOpacity>
       </ScrollView>
       <View style={styles.pinnedActionArea}>
         <PrimaryButton label="Continue" onPress={onContinue} />
@@ -393,9 +438,11 @@ function ReflectionsPage({
 }
 
 function ToolkitPage({
+  speakerCount,
   onBack,
   onUnlock,
 }: {
+  speakerCount: number | null;
   onBack: () => void;
   onUnlock: () => void;
 }) {
@@ -413,30 +460,39 @@ function ToolkitPage({
             <Text style={styles.backActionText}>Back</Text>
           </TouchableOpacity>
         }
-        right={<Text style={styles.bandMeta}>2 of 2</Text>}
+        right={<Text style={styles.bandMeta}>2 of 3</Text>}
       />
       <ScrollView
         style={styles.pageScroll}
         contentContainerStyle={styles.toolkitContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.toolkitHeadline}>Keep your program with you throughout the day</Text>
-        <View style={styles.featureGrid}>
-          {FEATURES.map(({ label, Icon }) => (
-            <View key={label} style={styles.featureTile}>
-              <View style={styles.featureIconBox}>
-                <Icon size={20} color={colors.heroGradientStart} />
+        <Text style={styles.toolkitHeadline}>Your program, all in one place</Text>
+        <Text style={styles.toolkitLine}>
+          Start the day with the reading, then come back whenever you need a moment.
+        </Text>
+        <View style={styles.insideRows}>
+          {INSIDE_ROWS.map((row) => {
+            const line = row.line(speakerCount);
+            return (
+              <View
+                key={row.title}
+                style={styles.insideRow}
+                accessible
+                accessibilityLabel={`${row.title}. ${line}`}
+              >
+                <View style={styles.insideIconBlock}>{row.renderIcon(colors.onSecondary)}</View>
+                <View style={styles.insideText}>
+                  <Text style={styles.insideTitle}>{row.title}</Text>
+                  <Text style={styles.insideLine}>{line}</Text>
+                </View>
               </View>
-              <Text style={styles.featureLabel}>{label}</Text>
-            </View>
-          ))}
+            );
+          })}
         </View>
       </ScrollView>
       <View style={styles.pinnedActionArea}>
-        <PrimaryButton
-          label="Unlock the app"
-          onPress={onUnlock}
-        />
+        <PrimaryButton label="Continue" onPress={onUnlock} />
       </View>
     </View>
   );
@@ -472,7 +528,7 @@ function PrimaryButton({
   );
 }
 
-function SampleReading({ onBack }: { onBack: () => void }) {
+function SampleReading({ onBack, onContinue }: { onBack: () => void; onContinue: () => void }) {
   return (
     <View style={styles.readingPage}>
       <SafeAreaView edges={["top"]} style={styles.readingHeaderSafeArea}>
@@ -495,6 +551,7 @@ function SampleReading({ onBack }: { onBack: () => void }) {
         contentContainerStyle={styles.readingContent}
         showsVerticalScrollIndicator={false}
       >
+        <Text style={styles.sampleEyebrow}>Sample reflection · July 20</Text>
         <Text style={styles.readingTitle}>{ONBOARDING_SAMPLE.title}</Text>
         {/* The quote in the Reading's style (SPEC §11 "Reading quote: one
             style everywhere"): no card, teal mark, Lora italic at body size. */}
@@ -525,6 +582,10 @@ function SampleReading({ onBack }: { onBack: () => void }) {
           <Text style={styles.thoughtText}>{ONBOARDING_SAMPLE.thought}</Text>
         </View>
       </ScrollView>
+      <View style={styles.pinnedActionArea}>
+        <Text style={styles.sampleHint}>Scroll for the practice and thought for the day</Text>
+        <PrimaryButton label="Continue" onPress={onContinue} />
+      </View>
     </View>
   );
 }
@@ -578,13 +639,23 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: "rgba(255,255,255,0.76)",
   },
-  reflectionsContent: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 26, paddingBottom: 22 },
+  reflectionsContent: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 24, paddingBottom: 22 },
+  eyebrow: {
+    marginHorizontal: 4,
+    marginBottom: 6,
+    fontFamily: fonts.bodyFamilyBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: colors.secondary,
+  },
   pageOneHeadline: {
     marginHorizontal: 4,
     marginBottom: 9,
-    fontFamily: fonts.cormorantGaramondMedium,
+    fontFamily: fonts.cormorantGaramondSemiBold,
     fontSize: 34,
-    lineHeight: 43,
+    lineHeight: 40,
     letterSpacing: -0.5,
     color: colors.onSurface,
   },
@@ -633,23 +704,13 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
     textAlign: "center",
   },
-  sampleCtaRow: {
-    minHeight: 44,
-    marginTop: 14,
-    paddingHorizontal: 22,
-    alignSelf: "center",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    borderRadius: 999,
-    backgroundColor: colors.highlight,
-  },
   sampleCtaText: {
+    marginTop: 10,
     fontFamily: fonts.bodyFamilySemiBold,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.heroGradientEnd,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.secondary,
+    textAlign: "center",
   },
   pinnedActionArea: {
     paddingHorizontal: 20,
@@ -669,45 +730,73 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   disabled: { opacity: 0.65 },
-  toolkitContent: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 26 },
+  toolkitContent: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 22 },
   toolkitHeadline: {
-    marginBottom: 24,
+    marginBottom: 8,
     fontFamily: fonts.cormorantGaramondSemiBold,
     fontSize: 32,
-    lineHeight: 39,
+    lineHeight: 38,
     letterSpacing: -0.35,
     color: colors.onSurface,
   },
-  featureGrid: {
-    marginBottom: 22,
+  toolkitLine: {
+    marginBottom: 20,
+    fontFamily: fonts.bodyFamily,
+    fontSize: 15,
+    lineHeight: 23,
+    color: colors.onSurfaceVariant,
+  },
+  // Today's "Step 1" row (SPEC §10) without the chevron: these only show
+  // what's inside, they don't open anything.
+  insideRows: { gap: 12 },
+  insideRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-  },
-  featureTile: {
-    width: "48%",
-    minHeight: 92,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    borderRadius: 12,
+    alignItems: "center",
+    gap: 16,
+    minHeight: 88,
+    paddingRight: 14,
+    borderWidth: 1,
+    borderRadius: 16,
+    overflow: "hidden",
     backgroundColor: colors.surfaceContainerLowest,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(45,76,71,0.11)",
+    borderColor: colors.surfaceContainerHighest,
   },
-  featureIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
+  insideIconBlock: {
+    width: 88,
+    alignSelf: "stretch",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.highlight,
+    backgroundColor: colors.secondary,
   },
-  featureLabel: {
-    marginTop: 8,
-    fontFamily: fonts.bodyFamilyMedium,
-    fontSize: 14,
-    lineHeight: 19,
+  insideText: { flex: 1, gap: 2, paddingVertical: 12 },
+  insideTitle: {
+    fontFamily: fonts.bodyFamilySemiBold,
+    fontSize: 16,
+    lineHeight: 22,
     color: colors.onSurface,
+  },
+  insideLine: {
+    fontFamily: fonts.bodyFamily,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.onSurfaceVariant,
+  },
+  sampleEyebrow: {
+    marginBottom: 8,
+    fontFamily: fonts.bodyFamilyBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: colors.secondary,
+  },
+  sampleHint: {
+    marginBottom: 10,
+    fontFamily: fonts.bodyFamily,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.onSurfaceVariant,
+    textAlign: "center",
   },
   previewOverlay: {
     position: "absolute",
