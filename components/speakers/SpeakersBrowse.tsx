@@ -363,8 +363,10 @@ export const SpeakersBrowse: React.FC<SpeakersBrowseProps> = ({
         <FieldShell
           style={[
             styles.searchContainer,
-            // The light mint fill is the shipped light look; Dark uses the field token.
-            { backgroundColor: isDark ? colors.surfaceContainerHigh : "#dfe8e4" },
+            // Light uses the theme's strongest container tint (close to the
+            // shipped mint in the default theme, and follows other color
+            // themes); Dark uses the field token.
+            { backgroundColor: isDark ? colors.surfaceContainerHigh : colors.surfaceContainerHighest },
           ]}
         >
           <Ionicons name="search" size={18} color={colors.deepTeal} style={styles.searchIcon} />
