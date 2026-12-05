@@ -10,11 +10,16 @@
  * Privacy rules (the laws and both stores require them):
  *   · the age range is used in memory and discarded — never stored on the
  *     device, in Supabase, RevenueCat or Mixpanel;
- *   · logs record only the outcome bucket (ok / blocked / unavailable).
+ *   · logs record only the outcome bucket (ok / unavailable /
+ *     verificationRequired / approvalPending).
  * The only things saved are when the last check ran and which significant
  * change the user has acknowledged — neither is age data.
  *
- * Any error or timeout counts as "unavailable" and never blocks the app.
+ * The app never blocks anyone or shows its own screen (owner's decision,
+ * Dec 5 2026): Apple and Google handle age sharing, verification and a
+ * parent's approval in their own UI (Ask to Buy, Family Link). The app only
+ * asks for the signal, which lets the store show those screens, and logs
+ * the outcome. Any error or timeout counts as "unavailable".
  */
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -32,17 +37,14 @@ export const SIGNIFICANT_CHANGE_VERSION = 1;
 /** Short description shown in Apple's acknowledgment sheet when the version is raised. */
 const SIGNIFICANT_CHANGE_DESCRIPTION = "";
 
-/** Why the app can't be used yet. */
-export type AgeBlockReason =
-  /** A parent or guardian hasn't approved (or withdrew approval for) the app. */
-  | "parentApproval"
-  /** The store needs the user to confirm their age before the app can tell. */
-  | "verificationRequired";
-
-export type AgeCheckResult =
-  | { outcome: "ok" }
-  | { outcome: "unavailable" }
-  | { outcome: "blocked"; reason: AgeBlockReason };
+/**
+ * What the store reported. Logged only; none of these stops the app.
+ *   · verificationRequired: Google wants the user to confirm their age
+ *   · approvalPending: a parent hasn't approved a significant change
+ */
+export type AgeCheckResult = {
+  outcome: "ok" | "unavailable" | "verificationRequired" | "approvalPending";
+};
 
 const LAST_CHECK_KEY = "ageAssurance.lastCheckAt";
 const ACKNOWLEDGED_CHANGE_KEY = "ageAssurance.acknowledgedChangeVersion";
@@ -59,7 +61,7 @@ function withTimeout<T>(promise: Promise<T>): Promise<T> {
   ]);
 }
 
-/** Whether the once-a-day check is due. Always true after a blocked result. */
+/** Whether the once-a-day check is due. */
 export async function isAgeCheckDue(): Promise<boolean> {
   try {
     const last = Number(await AsyncStorage.getItem(LAST_CHECK_KEY));
@@ -127,7 +129,7 @@ async function checkAndroid(): Promise<AgeCheckResult> {
   // Shows Google's age-sharing consent screen when it's needed.
   const status = await withTimeout(AgeRange.requestAgeSignalsAccessAsync());
   if (status === "VERIFICATION_REQUIRED") {
-    return { outcome: "blocked", reason: "verificationRequired" };
+    return { outcome: "verificationRequired" };
   }
   if (status !== "SHARED") {
     // NOT_SHARED (declined) or no status (not a covered region): nothing to act on.
@@ -135,10 +137,10 @@ async function checkAndroid(): Promise<AgeCheckResult> {
   }
 
   const range = await withTimeout(AgeRange.requestAgeRangeAsync(AGE_GATES));
-  // A parent declined, or hasn't yet approved, the app or a significant change.
+  // A parent declined, or hasn't yet approved, a significant change.
   // Google reports the change status for supervised (minor) accounts only.
   if (range.significantChangeStatus === "DECLINED" || range.significantChangeStatus === "PENDING") {
-    return { outcome: "blocked", reason: "parentApproval" };
+    return { outcome: "approvalPending" };
   }
   return { outcome: "ok" };
 }
@@ -154,14 +156,11 @@ export async function runAgeCheck(): Promise<AgeCheckResult> {
     qaLog("age", "Age check failed; not blocking", { error: String(error) });
     result = { outcome: "unavailable" };
   }
-  // A blocked user is checked again on every launch and return to the app,
-  // so the notice lifts as soon as a parent approves.
   try {
-    if (result.outcome === "blocked") await AsyncStorage.removeItem(LAST_CHECK_KEY);
-    else await AsyncStorage.setItem(LAST_CHECK_KEY, String(Date.now()));
+    await AsyncStorage.setItem(LAST_CHECK_KEY, String(Date.now()));
   } catch {}
   // The outcome bucket only — never the age range.
-  qaLog("age", `age_check: ${result.outcome}`, result.outcome === "blocked" ? { reason: result.reason } : undefined);
+  qaLog("age", `age_check: ${result.outcome}`);
   return result;
 }
 
