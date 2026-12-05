@@ -49,7 +49,13 @@ export function JournalLockGate({
 }
 
 function JournalLockScreen({ onClose }: { onClose?: () => void }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  // The screen's one action, in the onboarding Continue shape. Light themes
+  // use the Continue fill with its text color; dark themes keep the pale
+  // container fill but letter it in the page color, so it reads as active
+  // and clears 4.5:1 in every theme (white on it was 1.7–2.2:1).
+  const unlockFill = isDark ? colors.primaryContainer : colors.heroGradientStart;
+  const unlockText = isDark ? colors.surface : colors.textOnAccent;
   const { unlock, capability, authenticating, appActive } = useJournalLock();
   const focused = useIsFocused();
 
@@ -81,11 +87,11 @@ function JournalLockScreen({ onClose }: { onClose?: () => void }) {
         accessibilityRole="button"
         style={({ pressed }) => [
           styles.button,
-          { backgroundColor: colors.primaryContainer },
+          { backgroundColor: unlockFill },
           (pressed || authenticating) && styles.pressed,
         ]}
       >
-        <Text style={[wideType.row, { color: colors.onPrimary }]}>Unlock</Text>
+        <Text style={[styles.buttonText, { color: unlockText }]}>Unlock</Text>
       </Pressable>
       {onClose ? (
         <Pressable onPress={onClose} accessibilityRole="button" hitSlop={10} style={styles.notNow}>
@@ -111,12 +117,14 @@ const styles = StyleSheet.create({
   line: { textAlign: "center", marginTop: 8 },
   button: {
     marginTop: 24,
-    minWidth: 160,
+    minWidth: 200,
+    minHeight: 52,
     paddingHorizontal: 28,
-    paddingVertical: 12,
-    borderRadius: 24,
+    borderRadius: 12,
     alignItems: "center",
+    justifyContent: "center",
   },
+  buttonText: { fontFamily: fonts.bodyFamilySemiBold, fontSize: 17, lineHeight: 24 },
   pressed: { opacity: 0.6 },
   notNow: { marginTop: 16, padding: 6 },
 });
