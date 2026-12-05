@@ -12,7 +12,7 @@ const LOCK_AFTER_OPTIONS: { id: JournalLockAfter; label: string }[] = [
 ];
 
 /**
- * Settings' "Lock my journal" card (SPEC §13). Turning it on or off asks the
+ * Settings' "Lock my notebook" card (SPEC §13). Turning it on or off asks the
  * phone to authenticate first; while it's on, "Ask again after" sets how long
  * the app may sit in the background before the journal locks again.
  */
@@ -39,16 +39,16 @@ export function JournalLockSettings({ cardStyle }: { cardStyle?: StyleProp<ViewS
     <View style={[cardStyle, { backgroundColor: colors.surfaceContainerLowest }]}>
       <View style={styles.row}>
         <View style={styles.copy}>
-          <Text style={[styles.title, { color: colors.deepTeal }]}>Lock my journal</Text>
+          <Text style={[styles.title, { color: colors.deepTeal }]}>Lock my notebook</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Require {lock.capability.methodLabel} to open your journal
+            Require {lock.capability.methodLabel} to open your notebook
           </Text>
         </View>
         <Switch
           value={lock.enabled}
           onValueChange={toggle}
           disabled={busy || unavailable}
-          accessibilityLabel="Lock my journal"
+          accessibilityLabel="Lock my notebook"
           trackColor={{ false: colors.surfaceContainerHighest, true: colors.primaryContainer }}
           thumbColor="#FFFFFF"
         />

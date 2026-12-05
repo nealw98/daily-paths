@@ -77,7 +77,7 @@ function JournalLockScreen({ onClose }: { onClose?: () => void }) {
       <View style={[styles.badge, { backgroundColor: colors.surfaceContainerHigh }]}>
         <Ionicons name="lock-closed-outline" size={26} color={colors.secondary} />
       </View>
-      <Text style={[wideType.paneTitle, styles.title, { color: colors.onSurface }]}>Your journal is private</Text>
+      <Text style={[wideType.paneTitle, styles.title, { color: colors.onSurface }]}>Your notebook is private</Text>
       <Text style={[wideType.secondary, styles.line, { color: colors.onSurfaceVariant }]}>
         Unlock with {capability.methodLabel} to continue
       </Text>

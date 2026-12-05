@@ -398,7 +398,7 @@ The Text Size setting is for comfortable **reading**. It resizes the text people
 A user asked for a lock because journal entries are sensitive. This adds an optional lock on the **private parts** of the app using the phone's own Face ID, Touch ID or passcode (Android: fingerprint, face or device PIN). **There is no app-specific PIN**, so there's nothing to forget and no recovery flow. It ships in 2.9, since it needs a native module and 2.9 is a store build.
 
 ### Setting
-- Settings gets a new row: **"Lock my journal"**, off by default. The subtitle reads "Require Face ID to open your journal". Use "Touch ID" or "your passcode" when that's what the device has; on Android, "your fingerprint or screen lock".
+- Settings gets a new row: **"Lock my notebook"**, off by default. The subtitle reads "Require Face ID to open your notebook". Use "Touch ID" or "your passcode" when that's what the device has; on Android, "your fingerprint or screen lock".
 - **Turning it on** asks for authentication once to confirm. If that fails or is cancelled, the switch stays off.
 - **Turning it off** also asks for authentication, so someone holding an unlocked phone can't simply switch it off.
 - Under the switch, while it's on: **"Ask again after"** with the choices Immediately, 1 minute (the default) and 5 minutes.
@@ -426,7 +426,7 @@ A user asked for a lock because journal entries are sensitive. This adds an opti
 ### Lock screen (shown in place of the private content)
 - It's calm and on-brand:
   - a small lock icon
-  - the title "Your journal is private" (Cormorant, pane title size)
+  - the title "Your notebook is private" (Cormorant, pane title size)
   - one line: "Unlock with Face ID to continue"
   - an **Unlock** button
 - **Authentication starts automatically** when the screen appears. If it's cancelled or fails, the screen stays and Unlock retries. Allow the device passcode as the fallback (`disableDeviceFallback: false`; on Android, allow device credentials).

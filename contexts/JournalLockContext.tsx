@@ -132,8 +132,8 @@ export function JournalLockProvider({ children }: { children: React.ReactNode })
     if (!next.available && live.current.enabled) {
       const reason =
         Platform.OS === "android"
-          ? "Your phone no longer has a screen lock, so the journal lock was turned off."
-          : "Your phone no longer has a passcode, so the journal lock was turned off.";
+          ? "Your phone no longer has a screen lock, so the notebook lock was turned off."
+          : "Your phone no longer has a passcode, so the notebook lock was turned off.";
       qaLog("journal-lock", "Turned off: no passcode on the device");
       await setJournalLockSettings({ journalLockEnabled: false });
       setAutoOffReason(reason);
@@ -219,7 +219,7 @@ export function JournalLockProvider({ children }: { children: React.ReactNode })
       const current = live.current.enabled;
       if (on === current) return current;
       if (on && !live.current.capability.available) return false;
-      const ok = await authenticate(on ? "Turn on the journal lock" : "Turn off the journal lock");
+      const ok = await authenticate(on ? "Turn on the notebook lock" : "Turn off the notebook lock");
       if (!ok) return current;
       await setJournalLockSettings({ journalLockEnabled: on });
       // Whoever just authenticated may use the journal now.
