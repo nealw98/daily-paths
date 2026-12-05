@@ -40,6 +40,19 @@ const STRIP_TOP_COVER = 250;
 const COVER_CAMERA_END = 130;
 const COVER_FAR_END = 12;
 
+// The rail's band (SPEC §11): the theme's own `colors.secondary` in light
+// themes. Dark themes' secondary is a bright tint, so there the band is that
+// color taken down to 38% brightness: white icons and labels need a dark band,
+// and on the Duo iOS picks the status bar text color from the brightness
+// behind it, so a bright band turned the time and battery dark.
+export function railBand(secondary: string, isDark: boolean): string {
+  if (!isDark) return secondary;
+  const n = parseInt(secondary.slice(1, 7), 16);
+  const ch = (shift: number) =>
+    Math.round(((n >> shift) & 0xff) * 0.38).toString(16).padStart(2, "0");
+  return `#${ch(16)}${ch(8)}${ch(0)}`;
+}
+
 export default function NavigationRail({
   placement = "edge",
   side = "right",
@@ -47,10 +60,8 @@ export default function NavigationRail({
   placement?: "edge" | "strip";
   side?: "left" | "right";
 }) {
-  const { colors } = useTheme();
-  // The theme's own teal (SPEC §11): the bright teal in Dark, and each other
-  // color theme's own color.
-  const band = colors.secondary;
+  const { colors, isDark } = useTheme();
+  const band = railBand(colors.secondary, isDark);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const pathname = usePathname();

@@ -332,7 +332,7 @@ The single-column Reading (iPhone, Duo cover, upright open Duo) shows the Paths 
 - **No "‹ Back" in the new-entry journal editor while the tabs are on the side.** This covers the full-screen entry screens and a new entry inside Today's Notebook pane. You leave an entry through the rail, which runs the same save / discard check. Phones keep their Back.
 
 ### Teal rail
-- A solid band of the theme's `colors.secondary`, in every theme, on both the Duo strip rail and the iPad / upright-Duo edge column. No hairline.
+- A solid band of the theme's `colors.secondary` in light themes; in dark themes that color at 38% brightness (Dark: #2A3E3C), since the bright Dark teal gave white labels weak contrast and turned the Duo's status bar text dark (Dec 5). Same band on the Duo strip rail and the iPad / upright-Duo edge column. No hairline.
 - White icons and labels at 78% opacity; the selected tab has a 22% white pill.
 - **Status bar:** light on the Duo (the cluster sits on the teal); theme-based on iPad (the time sits on the page). The app uses view-controller-based appearance, so the root Stack's `statusBarStyle` sets it.
 - **The strip rail reserves room for the Duo's taller status cluster** (camera and now-playing pill), so the first tab stays clear of it.

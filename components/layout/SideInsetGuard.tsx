@@ -35,7 +35,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../hooks/useTheme";
 import { isOpenCanvas } from "../../hooks/useLayoutMode";
 import { reassertDisplayOrientationRule } from "../../lib/orientation";
-import NavigationRail, { RAIL_WIDTH } from "../navigation/NavigationRail";
+import NavigationRail, { RAIL_WIDTH, railBand } from "../navigation/NavigationRail";
 
 // Extra edge margin where the Duo reports no inset.
 const DUO_EDGE_TOP = 14;
@@ -106,10 +106,11 @@ export default function SideInsetGuard({ children }: { children: React.ReactNode
   // smaller than a rail's width.
   const onDuo = side != null || insets.top >= RAIL_WIDTH;
   // While the rail shows there is no teal header under the status bar. On
-  // the Duo the time and battery sit on the teal band, so they're always
-  // white; elsewhere (iPad) they sit on the page and follow the theme.
+  // the Duo the time and battery sit on the band, which is dark enough in
+  // every theme for white; elsewhere (iPad) they sit on the page and follow
+  // the theme.
   const statusStyle = !railShowing ? undefined : onDuo || isDark ? "light" : "dark";
-  const band = colors.secondary;
+  const band = railBand(colors.secondary, isDark);
 
   return (
     <EdgeMarginContext.Provider value={edge}>
