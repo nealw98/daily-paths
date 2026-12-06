@@ -15,6 +15,7 @@ import { useFocusEffect } from "expo-router";
 import Fuse from "fuse.js";
 import { useTheme } from "../../hooks/useTheme";
 import { fonts, layout, typography } from "../../constants/theme";
+import { getTextSizeMetrics } from "../../hooks/useSettings";
 import type { Speaker } from "../../types/speakers";
 import { FieldShell, SanctuaryCard } from "../ui/Sanctuary";
 import { EqualizerBars } from "./EqualizerBars";
@@ -245,11 +246,9 @@ export const SpeakersBrowse: React.FC<SpeakersBrowseProps> = ({
               <Text style={[styles.title, { color: colors.onSurface }]} numberOfLines={2}>
                 {speaker.title}
               </Text>
-              <Text style={[styles.nameLine, { color: colors.onSurface }]} numberOfLines={1}>
+              <Text style={[styles.nameLine, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
                 {speaker.speaker}
-                {hometown ? (
-                  <Text style={[styles.hometown, { color: colors.onSurfaceVariant }]}>{` · ${hometown}`}</Text>
-                ) : null}
+                {hometown ? ` · ${hometown}` : ""}
               </Text>
               {downloaded || isNew || speaker.explicit ? (
                 <View style={styles.chips}>
@@ -424,6 +423,8 @@ export const SpeakersBrowse: React.FC<SpeakersBrowseProps> = ({
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
+const PRAYER_TITLE_SIZE = getTextSizeMetrics("medium").bodySmallFontSize + 2;
+
 const styles = StyleSheet.create({
   wrapper: { flex: 1 },
   listContent: {
@@ -486,9 +487,13 @@ const styles = StyleSheet.create({
   cardBody: { flex: 1, minWidth: 0 },
   statusRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
   status: { fontFamily: fonts.bodyFamilySemiBold, fontSize: 12, lineHeight: 16, letterSpacing: 0.4 },
-  title: { fontFamily: fonts.cormorantGaramondSemiBold, fontSize: 21, lineHeight: 25 },
-  nameLine: { fontFamily: fonts.bodyFamilySemiBold, fontSize: 14, lineHeight: 20, marginTop: 4 },
-  hometown: { fontFamily: fonts.bodyFamily },
+  // The Prayers list title size (bodySmallFontSize + 2 at the fixed UI size), SPEC §10.
+  title: {
+    fontFamily: fonts.bodyFamilySemiBold,
+    fontSize: PRAYER_TITLE_SIZE,
+    lineHeight: Math.round(PRAYER_TITLE_SIZE * (22 / 17)),
+  },
+  nameLine: { fontFamily: fonts.bodyFamily, fontSize: 14, lineHeight: 20, marginTop: 4 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
   chip: {
     flexDirection: "row",

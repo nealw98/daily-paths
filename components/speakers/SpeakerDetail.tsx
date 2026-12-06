@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { CONTENT_MAX_FONT_MULTIPLIER } from "../../constants/fontScaling";
 import {
   View,
   Text,
@@ -171,13 +172,24 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
   // SPEC §10: the description and quote follow the Text Size setting; the
   // title, name line and player controls stay a fixed size.
   const descriptionType = useMemo(() => {
-    const scale = typ.body.fontSize / getTextSizeMetrics("medium").bodyFontSize;
+    const scale = typ.content.body.fontSize / getTextSizeMetrics("medium").bodyFontSize;
     return {
       fontFamily: fonts.bodyFamily,
-      fontSize: 16,
-      lineHeight: 24,
+      fontSize: Math.round(16 * scale),
+      lineHeight: Math.round(24 * scale),
     };
-  }, [typ.body.fontSize]);
+  }, [typ.content.body.fontSize]);
+
+  // The quote is set at the description's size (16/24 at Medium) and grows
+  // with Text Size the same way.
+  const quoteType = useMemo(() => {
+    const scale = typ.content.body.fontSize / getTextSizeMetrics("medium").bodyFontSize;
+    return {
+      fontFamily: fonts.loraItalic,
+      fontSize: Math.round(16 * scale),
+      lineHeight: Math.round(24 * scale),
+    };
+  }, [typ.content.body.fontSize]);
 
   // Theme tokens for the quote and player cards. In the default light theme
   // these sit close to the old fixed mint fill and pale teal edge.
@@ -321,38 +333,18 @@ export const SpeakerDetail: React.FC<SpeakerDetailProps> = ({
           </View>
 
           {speaker.subtitle ? (
-            <Text style={[descriptionType, { color: colors.onSurface }]}>{speaker.subtitle}</Text>
+            <Text maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER} style={[descriptionType, { color: colors.onSurface }]}>{speaker.subtitle}</Text>
           ) : null}
         </View>
 
-        {/* Quote card (mirrors daily reading Practice block) */}
+        {/* Quote: the Reading quote style (SPEC §11) — teal open-quote mark,
+            Lora italic at the description's size, no card. */}
         {speaker.quote && (
-          <View style={styles.quoteCardSection}>
-            <View style={styles.speakerElevatedShadowShell}>
-              <View
-                style={[
-                  styles.quoteCardInner,
-                  { backgroundColor: colors.surfaceContainerLowest },
-                  { borderColor: cardBorder },
-                ]}
-              >
-                <View style={[styles.quoteAccent, { backgroundColor: colors.deepTeal }]} />
-                <View style={styles.quoteBodyCopy}>
-                  <Text
-                    style={[
-                      typ.bodySmall,
-                      {
-                        color: colors.text,
-                        letterSpacing: 0,
-                        fontFamily: fonts.loraRegular,
-                      },
-                    ]}
-                  >
-                    &ldquo;{normalizeQuoteText(speaker.quote)}&rdquo;
-                  </Text>
-                </View>
-              </View>
-            </View>
+          <View style={styles.quote}>
+            <Text style={[styles.quoteGlyph, { color: colors.secondary }]}>{"\u201C"}</Text>
+            <Text maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER} style={[quoteType, { color: colors.onSurface }]}>
+              {normalizeQuoteText(speaker.quote)}
+            </Text>
           </View>
         )}
 
@@ -618,25 +610,19 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 4,
   },
-  quoteCardSection: {
+  // Same as ReadingWide's styles.quote / quoteGlyph.
+  quote: {
+    paddingLeft: 34,
     marginTop: layout.spacing.sm,
-    marginBottom: 16,
+    marginBottom: 18,
   },
-  quoteCardInner: {
-    borderRadius: 10,
-    borderWidth: 0.5,
-    overflow: "hidden",
-    padding: 20,
-  },
-  quoteAccent: {
+  quoteGlyph: {
     position: "absolute",
     left: 0,
-    top: 0,
-    bottom: 0,
-    width: 4,
-  },
-  quoteBodyCopy: {
-    minWidth: 0,
+    top: -14,
+    fontFamily: fonts.cormorantGaramondMedium,
+    fontSize: 64,
+    lineHeight: 72,
   },
   explicitBadge: {
     paddingHorizontal: layout.spacing.sm,
