@@ -42,6 +42,7 @@ import * as SplashScreen from "expo-splash-screen";
 import * as Updates from "expo-updates";
 import { installGlobalErrorHandler } from "../utils/errorLogger";
 import { initMixpanel } from "../lib/mixpanel";
+import { useLayoutAnalytics } from "../lib/deviceAnalytics";
 import { qaLog } from "../utils/qaLog";
 import { GrandfatheredLifetimeModal } from "../components/GrandfatheredLifetimeModal";
 import { SubscriberToLifetimeModal } from "../components/SubscriberToLifetimeModal";
@@ -347,6 +348,7 @@ function SubscriptionTree({
 
   return (
     <SideInsetGuard>
+      <LayoutAnalytics />
     <View style={{ flex: 1 }}>
       {showMainStack && !showOnboarding ? <MainNav /> : null}
       {showMainStack ? <CloudSyncGate /> : null}
@@ -505,6 +507,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#F7FAFA",
   },
 });
+
+/** Keeps Mixpanel's layout_mode super property current (lib/deviceAnalytics.ts). */
+function LayoutAnalytics() {
+  useLayoutAnalytics();
+  return null;
+}
 
 /**
  * The main app's root Stack. While the tab rail shows (iPhone Duo, iPad) it

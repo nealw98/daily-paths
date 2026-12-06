@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
-import { getMixpanel } from '../lib/mixpanel';
+import { getMixpanel, whenMixpanelReady } from '../lib/mixpanel';
 import { getOrCreateDeviceId, isDeveloperDevice } from './deviceIdentity';
 
 // Event names as constants for consistency
@@ -116,10 +116,15 @@ interface ReadingViewState {
   foregroundSegmentStart: number | null;
 }
 
+// One app_opened per foreground visit for the whole app. Every component that
+// calls useAnalytics() gets its own AppState listener, so a per-hook flag sent
+// one app_opened per mounted hook on each return, plus another whenever the
+// reading screen remounted (rotating between layouts).
+let appOpenTrackedThisVisit = false;
+
 // Hook for using analytics in components
 export function useAnalytics() {
   const hasIdentified = useRef(false);
-  const hasTrackedAppOpen = useRef(false);
   const currentReadingView = useRef<ReadingViewState | null>(null);
   const appState = useRef<AppStateStatus>(AppState.currentState as AppStateStatus);
   const [isDeveloper, setIsDeveloper] = useState(false);
@@ -204,18 +209,18 @@ export function useAnalytics() {
           view.foregroundSegmentStart = null;
         }
         fireReadingViewedEvent();
-        hasTrackedAppOpen.current = false;
+        appOpenTrackedThisVisit = false;
       }
 
       // App coming to foreground
       if (appState.current.match(/inactive|background/) && nextAppState === 'active') {
         const mp = getMixpanel();
-        if (mp && !hasTrackedAppOpen.current) {
+        if (mp && !appOpenTrackedThisVisit) {
           mp.track(ANALYTICS_EVENTS.APP_OPENED, {
             is_developer: isDeveloper,
             theme_mode: themeModeRef.current,
           });
-          hasTrackedAppOpen.current = true;
+          appOpenTrackedThisVisit = true;
         }
       }
 
@@ -227,17 +232,22 @@ export function useAnalytics() {
   }, [fireReadingViewedEvent, isDeveloper]);
 
   // Track app opened (called on initial mount)
+  // Waits for Mixpanel's init, which registers the device/layout super
+  // properties, so this first app_opened always carries them.
   const trackAppOpened = useCallback(() => {
-    const mp = getMixpanel();
-    if (!mp) return;
-    if (hasTrackedAppOpen.current) return;
-
-    mp.track(ANALYTICS_EVENTS.APP_OPENED, {
-      is_developer: isDeveloper,
-      theme_mode: themeModeRef.current,
+    if (appOpenTrackedThisVisit) return;
+    appOpenTrackedThisVisit = true;
+    void whenMixpanelReady().then((mp) => {
+      if (!mp) {
+        appOpenTrackedThisVisit = false;
+        return;
+      }
+      mp.track(ANALYTICS_EVENTS.APP_OPENED, {
+        is_developer: isDeveloper,
+        theme_mode: themeModeRef.current,
+      });
+      mp.flush();
     });
-    mp.flush();
-    hasTrackedAppOpen.current = true;
   }, [isDeveloper]);
 
   // Start tracking a reading view (called when reading appears or app returns to foreground)
