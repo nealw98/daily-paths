@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,9 @@ import {
   Pressable,
   Platform,
   Switch,
+  AppState,
+  useWindowDimensions,
+  Linking,
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons, MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -31,6 +34,8 @@ import { TextSizeButton } from "./TextSizeButton";
 import { useTabsInRail } from "./layout/SideInsetGuard";
 import { NotificationCoachmark } from "./NotificationCoachmark";
 import { useNotificationCoachmark } from "../hooks/useNotificationCoachmark";
+
+const RELATED_URL = "https://dailypaths.org";
 // Legacy instruction modal import kept for possible future use:
 // import { BookmarkInstructionOverlay } from "./BookmarkInstructionOverlay";
 
@@ -156,6 +161,24 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
   const [isSwiping, setIsSwiping] = useState(false);
   const lastTapRef = useRef<number | null>(null);
 
+  // A swipe can be cut off without a release or terminate (a Duo fold or
+  // unfold mid-touch, or the app going to the background). Without this the
+  // page would stay unscrollable until the app restarted.
+  const { width: winW, height: winH } = useWindowDimensions();
+  useEffect(() => {
+    setIsSwiping(false);
+    translateX.setValue(0);
+  }, [winW, winH, translateX]);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        setIsSwiping(false);
+        translateX.setValue(0);
+      }
+    });
+    return () => sub.remove();
+  }, [translateX]);
+
   const { settings, setTextSize, setDailyReminderEnabled, setDailyReminderTime, dailyReminderActive } = useSettings();
   const { typography } = useTypography();
   const tabsInRail = useTabsInRail();
@@ -253,16 +276,19 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
         // - and significantly greater than vertical movement
         const absDx = Math.abs(dx);
         const absDy = Math.abs(dy);
-        const shouldSet = absDx > 32 && absDx > absDy * 1.5;
-        if (shouldSet) {
-          setIsSwiping(true);
-        }
-        return shouldSet;
+        return absDx > 32 && absDx > absDy * 1.5;
       },
       onPanResponderTerminationRequest: () => true,
+      // Scrolling turns off only once the swipe really owns the touch. (It
+      // used to turn off as soon as a move looked horizontal; when the scroll
+      // view kept the touch, nothing turned it back on and the page froze.)
       onPanResponderGrant: () => {
+        setIsSwiping(true);
         // Ensure we start from the current position
         translateX.setOffset(0);
+      },
+      onPanResponderReject: () => {
+        setIsSwiping(false);
       },
       onPanResponderMove: (_evt, gestureState) => {
         const { dx, dy } = gestureState;
@@ -458,7 +484,10 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
             style={[styles.content, { backgroundColor: colors.surface }]}
             contentContainerStyle={styles.contentContainer}
             showsVerticalScrollIndicator={false}
-            scrollEnabled={!isSwiping && !coachmark.visible}
+            // The coachmark locks scrolling only once it is really on screen
+            // (it draws nothing until its target is measured, and a lock
+            // with nothing to tap would leave the page stuck).
+            scrollEnabled={!isSwiping && !(coachmark.visible && coachmark.anchor)}
             onScroll={coachmark.scrollProps.onScroll}
             onScrollEndDrag={coachmark.scrollProps.onScrollEndDrag}
             onMomentumScrollEnd={coachmark.scrollProps.onMomentumScrollEnd}
@@ -610,6 +639,41 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                 </Text>
               ))}
 
+              <SanctuaryCard
+                tone="high"
+                style={styles.thoughtCardContainer}
+                contentStyle={[
+                  styles.thoughtCard,
+                  { backgroundColor: colors.secondary },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.thoughtLabel,
+                    {
+                      fontSize: typography.labelFontSize,
+                      lineHeight: typography.labelLineHeight,
+                      color: colors.secondaryContainer,
+                    },
+                  ]}
+                >
+                  Thought for the Day
+                </Text>
+                <Text
+                  maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
+                  style={[
+                    styles.thoughtText,
+                    {
+                      fontSize: thoughtFontSize,
+                      lineHeight: thoughtLineHeight,
+                      color: colors.onPrimary,
+                    },
+                  ]}
+                >
+                  {reading.thoughtForDay}
+                </Text>
+              </SanctuaryCard>
+
               {applicationParagraphs.length > 0 && (
                 <View style={styles.practiceSection}>
                   <View style={[styles.practiceCardContainer, { backgroundColor: colors.surfaceContainerLowest }]}>
@@ -654,40 +718,47 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                 </View>
               )}
 
-              <SanctuaryCard
-                tone="high"
-                style={styles.thoughtCardContainer}
-                contentStyle={[
-                  styles.thoughtCard,
-                  { backgroundColor: colors.secondary },
+              <Pressable
+                onPress={() => Linking.openURL(RELATED_URL)}
+                accessibilityRole="link"
+                accessibilityLabel="Discover related readings and articles at dailypaths.org"
+                style={({ pressed }) => [
+                  styles.related,
+                  { backgroundColor: colors.surfaceContainerHigh },
+                  pressed && { opacity: 0.6 },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.thoughtLabel,
-                    {
-                      fontSize: typography.labelFontSize,
-                      lineHeight: typography.labelLineHeight,
-                      color: colors.secondaryContainer,
-                    },
-                  ]}
-                >
-                  Thought for the Day
-                </Text>
-                <Text
-                  maxFontSizeMultiplier={CONTENT_MAX_FONT_MULTIPLIER}
-                  style={[
-                    styles.thoughtText,
-                    {
-                      fontSize: thoughtFontSize,
-                      lineHeight: thoughtLineHeight,
-                      color: colors.onPrimary,
-                    },
-                  ]}
-                >
-                  {reading.thoughtForDay}
-                </Text>
-              </SanctuaryCard>
+                <View style={[styles.relatedIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
+                  <MaterialIcons name="language" size={20} color={colors.secondary} />
+                </View>
+                <View style={styles.relatedCopy}>
+                  <Text
+                    style={[
+                      styles.relatedTitle,
+                      {
+                        fontSize: typography.bodySmall.fontSize,
+                        lineHeight: typography.bodySmall.lineHeight,
+                        color: colors.primaryContainer,
+                      },
+                    ]}
+                  >
+                    Discover related readings and articles
+                  </Text>
+                  <Text
+                    style={[
+                      styles.relatedUrl,
+                      {
+                        fontSize: typography.label.fontSize,
+                        lineHeight: typography.label.lineHeight,
+                        color: colors.onSurfaceVariant,
+                      },
+                    ]}
+                  >
+                    dailypaths.org
+                  </Text>
+                </View>
+                <MaterialIcons name="north-east" size={14} color={colors.secondary} />
+              </Pressable>
 
               <View style={styles.actionsHeader}>
                 <TouchableOpacity
@@ -1167,8 +1238,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   practiceSection: {
-    marginTop: 8,
-    marginBottom: 20,
+    marginTop: 20,
   },
   practiceCardContainer: {
     borderRadius: 16,
@@ -1220,7 +1290,7 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   thoughtCardContainer: {
-    marginTop: 24,
+    marginTop: 16,
     borderRadius: 12,
   },
   thoughtCard: {
@@ -1244,6 +1314,33 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyFamilySemiBold,
     fontWeight: "600",
     textAlign: "center",
+  },
+  // The dailypaths.org link, as on the wide Reading (ReadingWide.tsx).
+  related: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginTop: 16,
+    borderRadius: layout.borderRadius,
+  },
+  relatedIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  relatedCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  relatedTitle: {
+    fontFamily: fonts.bodyFamilySemiBold,
+  },
+  relatedUrl: {
+    fontFamily: fonts.bodyFamily,
   },
 });
 

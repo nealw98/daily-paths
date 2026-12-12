@@ -23,8 +23,8 @@ interface NotificationCoachmarkProps {
   visible: boolean;
   anchor: CoachmarkAnchor | null;
   /**
-   * The component itself only ever produces "got_it" (Got it button or Android
-   * back). The "toggle_tap" reason is fired by the parent hook when it observes
+   * The component itself only ever produces "got_it" (Got it button, a tap on
+   * the dim, or Android back). The "toggle_tap" reason is fired by the parent hook when it observes
    * the underlying setting flip — the parent passes through any reason it needs.
    */
   onDismiss: (reason: "got_it") => void;
@@ -58,6 +58,11 @@ export const NotificationCoachmark: React.FC<NotificationCoachmarkProps> = ({
   const [rendered, setRendered] = useState(false);
   const overlayRef = useRef<React.ComponentRef<typeof View>>(null);
   const [overlayOffset, setOverlayOffset] = useState({ x: 0, y: 0 });
+  // The overlay's own size. Beside the Duo's tab rail (or in Split View) the
+  // overlay is narrower than the window, so the window size can't place the
+  // tooltip.
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  const [tooltipH, setTooltipH] = useState(170);
 
   useEffect(() => {
     if (visible) {
@@ -108,7 +113,9 @@ export const NotificationCoachmark: React.FC<NotificationCoachmarkProps> = ({
 
   if (!rendered || !anchor) return null;
 
-  const { width: screenW, height: screenH } = Dimensions.get("window");
+  const win = Dimensions.get("window");
+  const screenW = box?.width ?? win.width;
+  const screenH = box?.height ?? win.height - overlayOffset.y;
 
   // Convert window-relative anchor → overlay-local coords.
   const localX = anchor.x - overlayOffset.x;
@@ -129,8 +136,8 @@ export const NotificationCoachmark: React.FC<NotificationCoachmarkProps> = ({
 
   // Tooltip placement — below the anchor by default; flip above if not enough space.
   const ringBottom = cutoutY + cutoutH;
-  const spaceBelow = screenH - overlayOffset.y - ringBottom;
-  const tooltipBelow = spaceBelow > 200; // generous estimate
+  const spaceBelow = screenH - ringBottom;
+  const tooltipBelow = spaceBelow > tooltipH + TOOLTIP_GAP + 12;
   const tooltipLeft = Math.max(
     12,
     Math.min(
@@ -138,9 +145,15 @@ export const NotificationCoachmark: React.FC<NotificationCoachmarkProps> = ({
       localX + anchor.width / 2 - TOOLTIP_WIDTH / 2
     )
   );
-  const tooltipTop = tooltipBelow
-    ? ringBottom + TOOLTIP_GAP
-    : cutoutY - TOOLTIP_GAP - 160; // approximate height; clamps below
+  // Always keep the card (and its Got it button) on screen, even if the row
+  // was measured somewhere odd: the dim takes every other tap.
+  const tooltipTop = Math.max(
+    12,
+    Math.min(
+      screenH - tooltipH - 12,
+      tooltipBelow ? ringBottom + TOOLTIP_GAP : cutoutY - TOOLTIP_GAP - tooltipH
+    )
+  );
 
   // Triangle X (relative to tooltip card) — point at the anchor's horizontal center.
   const anchorCenterX = localX + anchor.width / 2;
@@ -149,16 +162,29 @@ export const NotificationCoachmark: React.FC<NotificationCoachmarkProps> = ({
     Math.min(TOOLTIP_WIDTH - 16 - TOOLTIP_TRIANGLE_SIZE, anchorCenterX - tooltipLeft - TOOLTIP_TRIANGLE_SIZE / 2)
   );
 
+  const dismissOnTap = {
+    onStartShouldSetResponder: () => true,
+    onResponderRelease: () => onDismiss("got_it"),
+  };
+
   return (
     <Animated.View
       ref={overlayRef}
       collapsable={false}
       pointerEvents="box-none"
       style={[StyleSheet.absoluteFill, { opacity, zIndex: 999 }]}
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        setBox((prev) =>
+          prev && prev.width === width && prev.height === height ? prev : { width, height }
+        );
+      }}
     >
-      {/* Inert dim segments — absorb taps, take no action. */}
+      {/* Dim segments: a tap anywhere outside the card dismisses, so the
+          page can never be left stuck behind the overlay. */}
       <View
         pointerEvents="auto"
+        {...dismissOnTap}
         style={[
           styles.dim,
           { top: 0, left: 0, right: 0, height: cutoutY },
@@ -166,6 +192,7 @@ export const NotificationCoachmark: React.FC<NotificationCoachmarkProps> = ({
       />
       <View
         pointerEvents="auto"
+        {...dismissOnTap}
         style={[
           styles.dim,
           { top: cutoutY, left: 0, width: cutoutX, height: cutoutH },
@@ -173,6 +200,7 @@ export const NotificationCoachmark: React.FC<NotificationCoachmarkProps> = ({
       />
       <View
         pointerEvents="auto"
+        {...dismissOnTap}
         style={[
           styles.dim,
           {
@@ -185,6 +213,7 @@ export const NotificationCoachmark: React.FC<NotificationCoachmarkProps> = ({
       />
       <View
         pointerEvents="auto"
+        {...dismissOnTap}
         style={[
           styles.dim,
           { top: cutoutY + cutoutH, left: 0, right: 0, bottom: 0 },
@@ -199,6 +228,7 @@ export const NotificationCoachmark: React.FC<NotificationCoachmarkProps> = ({
           The L-shape difference stays dim. */}
       <View
         pointerEvents="auto"
+        {...dismissOnTap}
         style={[
           styles.cornerCap,
           { top: cutoutY, left: cutoutX },
@@ -216,6 +246,7 @@ export const NotificationCoachmark: React.FC<NotificationCoachmarkProps> = ({
       </View>
       <View
         pointerEvents="auto"
+        {...dismissOnTap}
         style={[
           styles.cornerCap,
           { top: cutoutY, left: cutoutX + cutoutW - RING_RADIUS },
@@ -233,6 +264,7 @@ export const NotificationCoachmark: React.FC<NotificationCoachmarkProps> = ({
       </View>
       <View
         pointerEvents="auto"
+        {...dismissOnTap}
         style={[
           styles.cornerCap,
           { top: cutoutY + cutoutH - RING_RADIUS, left: cutoutX },
@@ -250,6 +282,7 @@ export const NotificationCoachmark: React.FC<NotificationCoachmarkProps> = ({
       </View>
       <View
         pointerEvents="auto"
+        {...dismissOnTap}
         style={[
           styles.cornerCap,
           {
@@ -283,9 +316,13 @@ export const NotificationCoachmark: React.FC<NotificationCoachmarkProps> = ({
         ]}
       />
 
-      {/* Tooltip card — only the Got it button is interactive. */}
+      {/* Tooltip card. A tap on it falls through to the dim and dismisses too. */}
       <View
         pointerEvents="box-none"
+        onLayout={(e) => {
+          const h = Math.round(e.nativeEvent.layout.height);
+          if (h > 0) setTooltipH((prev) => (prev === h ? prev : h));
+        }}
         style={[
           styles.tooltipWrap,
           { top: tooltipTop, left: tooltipLeft, width: TOOLTIP_WIDTH },
