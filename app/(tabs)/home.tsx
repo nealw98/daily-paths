@@ -46,6 +46,7 @@ import ReadingDetail from "./reading";
 import NotebookTab from "./journal";
 import SpeakersTab from "./speakers";
 import { PrayersScreen } from "../../components/prayers/PrayersScreen";
+import { MODAL_ORIENTATIONS } from "../../constants/modal";
 
 /** Pane items whose Expand opens their wide layout in place. */
 type ExpandableKind = "reading" | "prayers" | "speaker";
@@ -666,7 +667,7 @@ export default function HomeTab() {
   }
 
   const devPaywallModal = (
-    <Modal
+    <Modal supportedOrientations={MODAL_ORIENTATIONS}
       visible={devPaywallFlowVisible}
       animationType="slide"
       presentationStyle="fullScreen"

@@ -18,6 +18,7 @@ import {
   markHasRated,
 } from '../utils/rateShareTracking';
 import { qaLog } from '../utils/qaLog';
+import { MODAL_ORIENTATIONS } from "../constants/modal";
 
 type RateTrigger = 'bookmark' | 'positive_feedback' | 'settings_button';
 
@@ -109,7 +110,7 @@ export const RateAppModal: React.FC<RateAppModalProps> = ({
   };
 
   return (
-    <Modal
+    <Modal supportedOrientations={MODAL_ORIENTATIONS}
       visible={visible}
       transparent
       animationType="fade"

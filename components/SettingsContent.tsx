@@ -26,6 +26,7 @@ import { useAppFeedback } from "../hooks/useAppFeedback";
 import { shareApp, openAppStoreForRating } from "../utils/rateShareTracking";
 import { qaLog } from "../utils/qaLog";
 import { RateAppModal } from "./RateAppModal";
+import { MODAL_ORIENTATIONS } from "../constants/modal";
 
 const textSizeStops: TextSize[] = [
   "extraSmall",
@@ -362,7 +363,7 @@ export const SettingsContent: React.FC<{
         </View>
       </View>
 
-      <Modal
+      <Modal supportedOrientations={MODAL_ORIENTATIONS}
         visible={showFeedbackModal}
         transparent
         animationType="slide"

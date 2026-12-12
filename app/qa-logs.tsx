@@ -26,6 +26,7 @@ import { getLegacyInstallEvidence } from "../utils/legacyInstallEvidence";
 import { clearQaLogs, qaLog, useQaLogs } from "../utils/qaLog";
 
 import { runAgeCheckNow } from "../components/AgeAssuranceGate";
+import { MODAL_ORIENTATIONS } from "../constants/modal";
 
 export default function DeveloperConsoleScreen() {
   const router = useRouter();
@@ -318,7 +319,7 @@ export default function DeveloperConsoleScreen() {
       </Text>
       </ScrollView>
 
-      <Modal
+      <Modal supportedOrientations={MODAL_ORIENTATIONS}
         visible={showOnboarding}
         animationType="slide"
         presentationStyle="fullScreen"

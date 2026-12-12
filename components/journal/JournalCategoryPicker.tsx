@@ -9,6 +9,7 @@ import {
 } from "../../constants/journalCategories";
 import { Ionicons } from "@expo/vector-icons";
 import { SanctuaryCard } from "../ui/Sanctuary";
+import { MODAL_ORIENTATIONS } from "../../constants/modal";
 
 const CATEGORY_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   journal: "document-text-outline",
@@ -172,7 +173,7 @@ export const JournalCategoryPicker: React.FC<JournalCategoryPickerProps> = ({
   }
 
   return (
-    <Modal
+    <Modal supportedOrientations={MODAL_ORIENTATIONS}
       visible={visible}
       transparent
       animationType="slide"

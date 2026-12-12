@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { fonts, type ColorPalette } from '../constants/theme';
 import { useTheme } from '../hooks/useTheme';
 import { useTypography } from '../hooks/useTypography';
+import { MODAL_ORIENTATIONS } from "../constants/modal";
 
 interface NegativeFeedbackModalProps {
   visible: boolean;
@@ -82,7 +83,7 @@ export const NegativeFeedbackModal: React.FC<NegativeFeedbackModalProps> = ({
   const labelFontSize = Math.round(typography.bodyLargeFontSize * (14 / 19));
 
   return (
-    <Modal
+    <Modal supportedOrientations={MODAL_ORIENTATIONS}
       visible={visible}
       transparent
       animationType="fade"

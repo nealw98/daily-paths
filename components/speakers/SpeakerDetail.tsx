@@ -24,6 +24,7 @@ import { getSpeakerAudioUrl } from "../../hooks/useSpeakers";
 import { useSpeakerDownload, resolveAudioUri } from "../../hooks/useSpeakerDownload";
 import type { Speaker } from "../../types/speakers";
 import type { AudioPlayer } from "../../hooks/useAudioPlayer";
+import { MODAL_ORIENTATIONS } from "../../constants/modal";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -101,7 +102,7 @@ function SpeedButton({ rate, onSelect }: { rate: number; onSelect: (rate: number
       </TouchableOpacity>
       </View>
 
-      <Modal visible={!!anchor} transparent animationType="fade" onRequestClose={close}>
+      <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={!!anchor} transparent animationType="fade" onRequestClose={close}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close speed menu" />
         {anchor ? (
           <View

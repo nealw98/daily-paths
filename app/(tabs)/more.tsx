@@ -34,6 +34,7 @@ import { useTabsInRail } from "../../components/layout/SideInsetGuard";
 import { useSubscription } from "../../hooks/useSubscription";
 import { RateAppModal } from "../../components/RateAppModal";
 import { JournalLockSettings } from "../../components/JournalLockSettings";
+import { MODAL_ORIENTATIONS } from "../../constants/modal";
 
 /** Default theme options (visible to all users) */
 const DEFAULT_THEME_OPTIONS: { id: string; displayName: string; icon?: string }[] = [
@@ -469,7 +470,7 @@ export default function MoreTab() {
       </ScrollView>
 
       {/* ── Modals ──────────────────────────────────────── */}
-      <Modal
+      <Modal supportedOrientations={MODAL_ORIENTATIONS}
         visible={showFeedbackModal}
         transparent
         animationType="slide"

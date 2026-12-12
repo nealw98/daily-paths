@@ -2,6 +2,7 @@ import React from "react";
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useTheme } from "../hooks/useTheme";
 import { fonts } from "../constants/theme";
+import { MODAL_ORIENTATIONS } from "../constants/modal";
 
 interface GrandfatheredLifetimeModalProps {
   visible: boolean;
@@ -19,7 +20,7 @@ export const GrandfatheredLifetimeModal: React.FC<GrandfatheredLifetimeModalProp
 }) => {
   const { colors } = useTheme();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: colors.backdrop }]}>
         <View style={[styles.card, { backgroundColor: colors.background }]}>
           <Text style={[styles.title, { color: colors.text }]}>You Own Daily Paths</Text>

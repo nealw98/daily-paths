@@ -31,6 +31,7 @@ import { qaLog } from "../../utils/qaLog";
 import { setLifetimeOverride } from "../../utils/paidAppDetector";
 import { isInternalBuild } from "../../utils/buildProfile";
 import { CenteredWindow, useCenteredWindow } from "../layout/CenteredWindow";
+import { MODAL_ORIENTATIONS } from "../../constants/modal";
 
 const TARGET_OFFERING_ID = "android_unlock";
 const FALLBACK_PRICE = "$4.99";
@@ -273,7 +274,7 @@ export function NativePaywall({
           : `Get lifetime access — ${price}`;
 
   return (
-    <Modal
+    <Modal supportedOrientations={MODAL_ORIENTATIONS}
       visible={visible}
       // Wide: fade in place over the onboarding window rather than sliding
       // the whole backdrop up.

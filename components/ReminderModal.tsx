@@ -6,6 +6,7 @@ import { useTheme } from "../hooks/useTheme";
 import { useTypography } from "../hooks/useTypography";
 import { useSettings } from "../hooks/useSettings";
 import { useAnalytics } from "../utils/analytics";
+import { MODAL_ORIENTATIONS } from "../constants/modal";
 
 function parseTimeToDate(time: string): Date {
   const [h = "8", m = "0"] = time.split(":");
@@ -102,7 +103,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
   };
 
   return (
-    <Modal
+    <Modal supportedOrientations={MODAL_ORIENTATIONS}
       visible={visible}
       transparent
       animationType="fade"

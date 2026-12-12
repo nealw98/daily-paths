@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { fonts } from "../constants/theme";
 import { useTheme } from "../hooks/useTheme";
 import { getScheduledDayOfYear } from "../utils/dateUtils";
+import { MODAL_ORIENTATIONS } from "../constants/modal";
 
 interface DatePickerModalProps {
   visible: boolean;
@@ -148,7 +149,7 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
   }
 
   return (
-    <Modal
+    <Modal supportedOrientations={MODAL_ORIENTATIONS}
       visible={visible}
       transparent
       animationType="fade"

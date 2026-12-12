@@ -6,6 +6,7 @@ import { useTheme } from "../hooks/useTheme";
 import { useTypography } from "../hooks/useTypography";
 import { useSettings, TextSize } from "../hooks/useSettings";
 import { useAnalytics } from "../utils/analytics";
+import { MODAL_ORIENTATIONS } from "../constants/modal";
 
 /** Default theme options (visible to all users) */
 const DEFAULT_THEME_OPTIONS: { id: string; displayName: string; icon?: string }[] = [
@@ -131,7 +132,7 @@ export const TextSizeModal: React.FC<TextSizeModalProps> = ({
   const shouldShowExtended = showExtended;
 
   return (
-    <Modal
+    <Modal supportedOrientations={MODAL_ORIENTATIONS}
       visible={visible}
       transparent
       animationType="fade"
