@@ -1,11 +1,12 @@
 import React from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BlurTargetView, BlurView } from "expo-blur";
 import { useIsFocused } from "expo-router";
 import { fonts, wideType } from "../constants/theme";
 import { useTheme } from "../hooks/useTheme";
 import { useJournalLock } from "../contexts/JournalLockContext";
+import { useTabsInRail } from "./layout/SideInsetGuard";
 
 /**
  * The one gate around everything private (SPEC §13): the Notebook, the
@@ -67,6 +68,17 @@ function JournalLockScreen({ onClose }: { onClose?: () => void }) {
   const { unlock, capability, authenticating, appActive } = useJournalLock();
   const focused = useIsFocused();
   const blurTarget = React.useRef<React.ComponentRef<typeof View>>(null);
+  const tabsInRail = useTabsInRail();
+
+  // Android phones keep white status-bar icons for the teal header, which
+  // this page covers. In light themes they'd vanish on the blurred page, so
+  // they turn dark while the lock is in view. (iOS picks its own contrast;
+  // with the tab rail the root Stack already sets the style.)
+  React.useEffect(() => {
+    if (Platform.OS !== "android" || tabsInRail || isDark || !focused) return;
+    StatusBar.setBarStyle("dark-content");
+    return () => StatusBar.setBarStyle("light-content");
+  }, [tabsInRail, isDark, focused]);
 
   // Ask straight away when this lock screen is the one in view; a cancel
   // leaves it here for the Unlock button. Asks again on the next visit.
