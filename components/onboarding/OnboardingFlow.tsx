@@ -23,7 +23,8 @@ import { qaLog } from "../../utils/qaLog";
 import { NativePaywall } from "./NativePaywall";
 import { CenteredWindow } from "../layout/CenteredWindow";
 
-const SAMPLE_IMAGE = require("../../assets/reflections/reflections-41.webp");
+// The same image the Today tab shows on December 6.
+const SAMPLE_IMAGE = require("../../assets/reflections/reflections-5.webp");
 
 type Page = "reflections" | "toolkit";
 
@@ -253,7 +254,7 @@ function ReflectionsPage({
         <View
           style={styles.sampleCardShadow}
           accessible
-          accessibilityLabel={`Sample, July 20 reflection: ${ONBOARDING_SAMPLE.title}`}
+          accessibilityLabel={`Sample, ${ONBOARDING_SAMPLE.date} reflection: ${ONBOARDING_SAMPLE.title}`}
         >
           <ImageBackground
             source={SAMPLE_IMAGE}
@@ -268,7 +269,7 @@ function ReflectionsPage({
             >
               <View style={styles.sampleLabelRow}>
                 <Book size={18} color="rgba(255,255,255,0.80)" />
-                <Text style={styles.sampleLabel}>Sample · July 20 reflection</Text>
+                <Text style={styles.sampleLabel}>Sample · {ONBOARDING_SAMPLE.date} reflection</Text>
               </View>
               <Text style={styles.sampleTitle}>{ONBOARDING_SAMPLE.title}</Text>
             </LinearGradient>

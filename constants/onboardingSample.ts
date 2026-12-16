@@ -1,14 +1,17 @@
+// The reading shown on onboarding screen 1: December 6, "From Obsession to
+// Peace", the readers' favourite. Bundled (not fetched) so onboarding works
+// offline. Text copied from the Supabase `readings` row (day_of_year 341).
 export const ONBOARDING_SAMPLE = {
-  title: "Assets Hidden in Faults",
-  hook: "Last week I spent six hours researching the best blender to buy.",
-  quote: "We may also find there are assets hidden in our faults.",
-  quoteSource: "Paths to Recovery, p. 74",
+  date: "December 6",
+  title: "From Obsession to Peace",
+  quote: "Instead of obsession or constant crisis, we find more inner peace.",
+  quoteSource: "Paths to Recovery, p. 119",
   body: [
-    "Last week I spent six hours researching the best blender to buy. I read reviews, compared specs, made a spreadsheet. My husband said, \"It's just a blender. Pick one.\" But I couldn't. This is how I am with everything—obsessive, unable to let go until I've examined every angle. It drives people crazy.",
-    "Yesterday my sponsor asked: \"What if there's an asset hidden in that fault?\" I stared at her. My obsessiveness is exhausting. How could it be an asset? She said, \"That same quality that makes you research blenders for six hours is what made you stick with this program when most people quit. You don't give up. You don't do things halfway. That's not a fault—that's commitment when it's pointed in the right direction.\"",
-    "I'd never seen it that way. The trait that makes me insufferable about small decisions also keeps me showing up to meetings even when I don't want to. Maybe God isn't trying to remove my intensity. Maybe God is trying to redirect it—from obsessing over things that don't matter to dedicating myself to things that do.",
+    "Before Al-Anon, my mind was never quiet, even when the actual focus of my obsession wasn't always the alcoholic. What I realize now is that my Al-Anon personality was wired for crisis. Every thought, every interaction, even mundane daily tasks—I approached them with a simmering urgency, always anticipating the next problem, always mentally circling potential disasters. My mind was like a fire alarm that never stopped ringing, whether there was a fire or not. Crisis wasn't just about the addiction; it was my default setting for how I engaged with the world.",
+    "Now, instead of living in that state of constant vigilance and mental emergency, I find more inner peace. Not all the time, not perfectly, but significantly more. This isn't just about letting go of worry about the alcoholic; it's about reshaping how I approach everything. The racing thoughts about what might happen, the constant need to control or fix, have slowed and quieted across my life. I can be present in my own everyday moments instead of perpetually bracing for impact. It turns out, peace isn't about perfectly managed external circumstances; it’s about a profound internal shift.",
+    "This journey from an obsession with crisis to a quieter peace might be the clearest evidence of my spiritual awakening. I couldn't have willed this change just by trying harder to be calm. For years, I approached every challenge, big or small, with that same crisis-driven intensity. But by working these Steps with a Higher Power and a fellowship, something fundamental shifted within me. The peace isn't constant, but it's available, and it now defines how I navigate my entire life, not just my response to one person.",
   ],
   practice:
-    "I can look at my main character defect and ask: What asset might be hidden in this fault? I can look at my faults to find the potential hidden assets in them. Then I can ask my Higher Power to refine and redirect them.",
-  thought: "God may transform my faults not just remove them.",
+    "When the obsessive thoughts start spinning, I can interrupt them. Call my sponsor. Pray. Read program literature. The peace I've found isn't gone—I just need to use my tools to access it again.",
+  thought: "Peace is available even when circumstances haven't changed.",
 } as const;
