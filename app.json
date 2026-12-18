@@ -11,7 +11,7 @@
       "supportsTablet": true,
       "requireFullScreen": false,
       "bundleIdentifier": "com.nealwagner.dailypaths",
-      "buildNumber": "56",
+      "buildNumber": "57",
       "appStoreUrl": "https://apps.apple.com/app/id6755981862",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,

@@ -34,7 +34,6 @@ import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../hooks/useTheme";
 import { isOpenCanvas } from "../../hooks/useLayoutMode";
-import { reassertDisplayOrientationRule } from "../../lib/orientation";
 import NavigationRail, { RAIL_WIDTH, railBand } from "../navigation/NavigationRail";
 
 // Extra edge margin where the Duo reports no inset.
@@ -125,11 +124,6 @@ export default function SideInsetGuard({ children }: { children: React.ReactNode
       <RailStatusBarContext.Provider value={statusStyle}>
       <MainNavContext.Provider value={navCtx}>
         <View
-          // The app root re-lays-out whenever the app changes displays
-          // (fold/unfold) or rotates — a UI-tree-side trigger for the
-          // orientation rule, for handoffs where the Dimensions/AppState
-          // events are missed. Idempotent, so repeat fires converge.
-          onLayout={() => reassertDisplayOrientationRule()}
           style={[styles.flex, { backgroundColor: colors.surface }]}
         >
           <View

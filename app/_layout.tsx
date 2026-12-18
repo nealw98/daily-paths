@@ -63,7 +63,8 @@ console.log("[STARTUP] _layout.tsx module loading...");
 console.log("[STARTUP] Platform:", Platform.OS, Platform.Version);
 
 // Phones stay portrait; the Duo's displays and iPad rotate freely. The rule
-// lives in lib/orientation and re-applies itself on fold/unfold and rotation.
+// lives in lib/orientation and re-applies itself only when fold/unfold
+// changes the answer.
 watchDisplayOrientationRule();
 
 // Keep the native splash visible until the subscription gate resolves
