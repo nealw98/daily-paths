@@ -62,7 +62,7 @@ type Props = {
 // The reading fills what is left, so its line length matches the Duo too.
 const ASIDE_FALLBACK_WIDTH = 264;
 const PAGE_LEFT = 18;
-const RELATED_URL = "https://dailypaths.org";
+const RELATED_URL = "https://dailypaths.org/#read";
 
 const paragraphs = (text?: string | null) =>
   (text ?? "")

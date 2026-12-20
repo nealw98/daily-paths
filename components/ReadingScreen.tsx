@@ -35,7 +35,7 @@ import { useTabsInRail } from "./layout/SideInsetGuard";
 import { NotificationCoachmark } from "./NotificationCoachmark";
 import { useNotificationCoachmark } from "../hooks/useNotificationCoachmark";
 
-const RELATED_URL = "https://dailypaths.org";
+const RELATED_URL = "https://dailypaths.org/#read";
 // Legacy instruction modal import kept for possible future use:
 // import { BookmarkInstructionOverlay } from "./BookmarkInstructionOverlay";
 
