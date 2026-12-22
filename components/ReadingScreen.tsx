@@ -20,6 +20,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { fonts, layout, typography as staticTypography } from "../constants/theme";
+import { SITE_LINKS } from "../constants/siteLinks";
 import { useTheme } from "../hooks/useTheme";
 import { useSettings } from "../hooks/useSettings";
 import { useTypography } from "../hooks/useTypography";
@@ -35,7 +36,6 @@ import { useTabsInRail } from "./layout/SideInsetGuard";
 import { NotificationCoachmark } from "./NotificationCoachmark";
 import { useNotificationCoachmark } from "../hooks/useNotificationCoachmark";
 
-const RELATED_URL = "https://dailypaths.org/#read";
 // Legacy instruction modal import kept for possible future use:
 // import { BookmarkInstructionOverlay } from "./BookmarkInstructionOverlay";
 
@@ -719,7 +719,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
               )}
 
               <Pressable
-                onPress={() => Linking.openURL(RELATED_URL)}
+                onPress={() => Linking.openURL(SITE_LINKS.articles)}
                 accessibilityRole="link"
                 accessibilityLabel="Discover related readings and articles at dailypaths.org"
                 style={({ pressed }) => [

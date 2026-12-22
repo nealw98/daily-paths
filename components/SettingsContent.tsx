@@ -18,6 +18,7 @@ import Constants from "expo-constants";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { fonts, fallbackColors as lightColors, shadows } from "../constants/theme";
+import { SITE_LINKS } from "../constants/siteLinks";
 import { useTheme } from "../hooks/useTheme";
 import { useTypography } from "../hooks/useTypography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -321,7 +322,7 @@ export const SettingsContent: React.FC<{
         <View style={styles.legalRow}>
           <TouchableOpacity
             activeOpacity={0.7}
-            onPress={() => Linking.openURL("https://dailypaths.org/privacy")}
+            onPress={() => Linking.openURL(SITE_LINKS.privacy)}
           >
             <Text style={[styles.linkLabel, { fontSize: subTextFontSize, color: colors.deepTeal }]} allowFontScaling={false}>
               Privacy Policy
@@ -330,7 +331,7 @@ export const SettingsContent: React.FC<{
 
           <TouchableOpacity
             activeOpacity={0.7}
-            onPress={() => Linking.openURL("https://dailypaths.org/support")}
+            onPress={() => Linking.openURL(SITE_LINKS.support)}
           >
             <Text style={[styles.linkLabel, { fontSize: subTextFontSize, color: colors.deepTeal }]} allowFontScaling={false}>
               Support

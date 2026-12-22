@@ -20,6 +20,7 @@ import Purchases, {
 } from "react-native-purchases";
 
 import { fallbackColors as colors, fonts } from "../../constants/theme";
+import { SITE_LINKS } from "../../constants/siteLinks";
 import {
   getRawEntitlements,
   purchasePackage,
@@ -407,7 +408,7 @@ export function NativePaywall({
               </TouchableOpacity>
               <TouchableOpacity
                 activeOpacity={0.7}
-                onPress={() => Linking.openURL("https://dailypaths.org/privacy")}
+                onPress={() => Linking.openURL(SITE_LINKS.privacy)}
               >
                 <Text style={styles.legalText}>Privacy</Text>
               </TouchableOpacity>

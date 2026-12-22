@@ -26,6 +26,7 @@ import { useAnalytics } from "../../utils/analytics";
 import { shareApp, openAppStoreForRating } from "../../utils/rateShareTracking";
 import { qaLog } from "../../utils/qaLog";
 import { fonts, typography, shadows, wideType } from "../../constants/theme";
+import { SITE_LINKS } from "../../constants/siteLinks";
 import { pct, SETTINGS_COLUMN_FRACTION } from "../../constants/wideLayout";
 import { useWideLayout } from "../../hooks/useLayoutMode";
 import { TealHeader } from "../../components/shared/TealHeader";
@@ -432,7 +433,7 @@ export default function MoreTab() {
           <View style={styles.legalRow}>
             <TouchableOpacity
               activeOpacity={0.7}
-              onPress={() => Linking.openURL("https://dailypaths.org/privacy")}
+              onPress={() => Linking.openURL(SITE_LINKS.privacy)}
             >
               <Text style={[styles.legalLink, { color: colors.deepTeal }]} allowFontScaling={false}>
                 Privacy Policy
@@ -441,7 +442,7 @@ export default function MoreTab() {
             <Text style={[styles.legalDot, { color: colors.textSecondary }]}>·</Text>
             <TouchableOpacity
               activeOpacity={0.7}
-              onPress={() => Linking.openURL("https://dailypaths.org/support")}
+              onPress={() => Linking.openURL(SITE_LINKS.support)}
             >
               <Text style={[styles.legalLink, { color: colors.deepTeal }]} allowFontScaling={false}>
                 Support

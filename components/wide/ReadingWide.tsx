@@ -13,6 +13,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { Ionicons, MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
 import { fonts, layout, wideType } from "../../constants/theme";
+import { SITE_LINKS } from "../../constants/siteLinks";
 import { READING_ASIDE_FRACTION } from "../../constants/wideLayout";
 import { useTheme } from "../../hooks/useTheme";
 import { useTypography } from "../../hooks/useTypography";
@@ -62,7 +63,6 @@ type Props = {
 // The reading fills what is left, so its line length matches the Duo too.
 const ASIDE_FALLBACK_WIDTH = 264;
 const PAGE_LEFT = 18;
-const RELATED_URL = "https://dailypaths.org/#read";
 
 const paragraphs = (text?: string | null) =>
   (text ?? "")
@@ -355,7 +355,7 @@ export function ReadingWide({
 
 
       <Pressable
-        onPress={() => Linking.openURL(RELATED_URL)}
+        onPress={() => Linking.openURL(SITE_LINKS.articles)}
         accessibilityRole="link"
         accessibilityLabel="Discover related readings and articles at dailypaths.org"
         style={({ pressed }) => [styles.related, { backgroundColor: colors.surfaceContainerHigh }, pressed && styles.pressed]}
