@@ -7,8 +7,9 @@ import {
   Share,
   AppState,
   AppStateStatus,
+  BackHandler,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ReadingScreen } from "../../components/ReadingScreen";
 import { JournalCategoryPicker } from "../../components/journal/JournalCategoryPicker";
 import { JournalEntryEditor } from "../../components/journal/JournalEntryEditor";
@@ -51,7 +52,21 @@ export default function ReadingDetail() {
     selectedDate: currentDate,
     setSelectedDate: setCurrentDate,
     goToToday,
+    returnDate,
+    returnToReading,
   } = useReadingDate();
+
+  // Android's Back button first undoes a reading-to-reading link.
+  useFocusEffect(
+    useCallback(() => {
+      if (!returnDate) return;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        returnToReading();
+        return true;
+      });
+      return () => sub.remove();
+    }, [returnDate, returnToReading])
+  );
   const [showInstruction, setShowInstruction] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [navigationMethod, setNavigationMethod] = useState<NavigationMethod>('app_open');

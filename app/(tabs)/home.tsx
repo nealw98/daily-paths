@@ -19,6 +19,7 @@ import { useTheme } from "../../hooks/useTheme";
 import { useTypography } from "../../hooks/useTypography";
 import { useSettings, getTextSizeMetrics } from "../../hooks/useSettings";
 import { useReading } from "../../hooks/useReading";
+import { useReadingDate } from "../../contexts/ReadingDateContext";
 import { useAppDate } from "../../contexts/AppDateContext";
 import { useTabsInRail } from "../../components/layout/SideInsetGuard";
 import { useSpeakers } from "../../hooks/useSpeakers";
@@ -343,7 +344,13 @@ export default function HomeTab() {
     wide && paneItem.kind === kind && (type == null || (paneItem.kind === "tool" && paneItem.type === type));
   const selectedOutline = { borderWidth: 1.5, borderColor: colors.secondary };
 
-  const openReading = () => (wide ? selectPane({ kind: "reading" }) : router.push("/(tabs)/reading"));
+  const { goToToday } = useReadingDate();
+  const openReading = () => {
+    if (wide) return selectPane({ kind: "reading" });
+    // This card is today's reading, even if a link or the calendar left another day open.
+    goToToday();
+    router.push("/(tabs)/reading");
+  };
   const openTool = (type: EntryType) => (wide ? selectPane({ kind: "tool", type }) : setJournalEntryType(type));
   // Phone: the Prayers tab, as in 2.8. Wide: the prayers list in the pane.
   const openPrayers = () => (wide ? selectPane({ kind: "prayers" }) : router.push("/(tabs)/prayers"));

@@ -12,7 +12,6 @@ import {
   Switch,
   AppState,
   useWindowDimensions,
-  Linking,
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons, MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -20,11 +19,12 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { fonts, layout, typography as staticTypography } from "../constants/theme";
-import { SITE_LINKS } from "../constants/siteLinks";
+import { useReadingLink } from "../hooks/useReadingLink";
 import { useTheme } from "../hooks/useTheme";
 import { useSettings } from "../hooks/useSettings";
 import { useTypography } from "../hooks/useTypography";
 import { CONTENT_MAX_FONT_MULTIPLIER } from "../constants/fontScaling";
+import { ReturnToReading } from "./ReturnToReading";
 import { DailyReading } from "../types/readings";
 import { BookmarkToast } from "./BookmarkToast";
 import { ReadingFeedback } from "./ReadingFeedback";
@@ -152,6 +152,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
 }) => {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const siteCard = useReadingLink(reading.date);
   const [localBookmarked, setLocalBookmarked] = useState(isBookmarked);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -554,6 +555,8 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                 </TouchableOpacity>
               </View>
 
+              <ReturnToReading />
+
               <View style={styles.pageIntro}>
                 <View style={styles.pageIntroCopy}>
                   <Text style={[styles.pageTitle, pageTitleType, { color: colors.onSurface }]}>
@@ -718,10 +721,12 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                 </View>
               )}
 
+              <ReturnToReading />
+
               <Pressable
-                onPress={() => Linking.openURL(SITE_LINKS.articles)}
-                accessibilityRole="link"
-                accessibilityLabel="Discover related readings and articles at dailypaths.org"
+                onPress={siteCard.open}
+                accessibilityRole={siteCard.inApp ? "button" : "link"}
+                accessibilityLabel={`${siteCard.title}. ${siteCard.subtitle}`}
                 style={({ pressed }) => [
                   styles.related,
                   { backgroundColor: colors.surfaceContainerHigh },
@@ -729,7 +734,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                 ]}
               >
                 <View style={[styles.relatedIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
-                  <MaterialIcons name="language" size={20} color={colors.secondary} />
+                  <MaterialIcons name={siteCard.inApp ? "menu-book" : "language"} size={20} color={colors.secondary} />
                 </View>
                 <View style={styles.relatedCopy}>
                   <Text
@@ -742,7 +747,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                       },
                     ]}
                   >
-                    Discover related readings and articles
+                    {siteCard.title}
                   </Text>
                   <Text
                     style={[
@@ -754,10 +759,10 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                       },
                     ]}
                   >
-                    dailypaths.org
+                    {siteCard.subtitle}
                   </Text>
                 </View>
-                <MaterialIcons name="north-east" size={14} color={colors.secondary} />
+                <MaterialIcons name={siteCard.inApp ? "chevron-right" : "north-east"} size={14} color={colors.secondary} />
               </Pressable>
 
               <View style={styles.actionsHeader}>

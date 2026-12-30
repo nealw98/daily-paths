@@ -31,6 +31,11 @@ interface ReadingDateContextValue {
   selectedDateKey: string;
   setSelectedDate: (date: Date) => void;
   goToToday: () => void;
+  /** Opens another reading from a reading's link, keeping the way back. */
+  openLinkedReading: (date: Date) => void;
+  /** The reading the last link was tapped on, or null. */
+  returnDate: Date | null;
+  returnToReading: () => void;
 }
 
 const ReadingDateContext = createContext<ReadingDateContextValue | null>(null);
@@ -42,8 +47,12 @@ export const ReadingDateProvider: React.FC<{ children: React.ReactNode }> = ({
     formatDateLocal(new Date())
   );
 
+  // The readings left by tapping links, oldest first.
+  const [trail, setTrail] = useState<string[]>([]);
+
   const setSelectedDate = useCallback((date: Date) => {
     const next = formatDateLocal(date);
+    setTrail((prev) => (prev.length ? [] : prev));
     setSelectedDateKey((prev) => (prev === next ? prev : next));
   }, []);
 
@@ -51,14 +60,32 @@ export const ReadingDateProvider: React.FC<{ children: React.ReactNode }> = ({
     setSelectedDate(new Date());
   }, [setSelectedDate]);
 
+  const openLinkedReading = useCallback(
+    (date: Date) => {
+      setTrail((prev) => [...prev, selectedDateKey]);
+      setSelectedDateKey(formatDateLocal(date));
+    },
+    [selectedDateKey]
+  );
+
+  const returnKey = trail[trail.length - 1];
+  const returnToReading = useCallback(() => {
+    if (!returnKey) return;
+    setTrail((prev) => prev.slice(0, -1));
+    setSelectedDateKey(returnKey);
+  }, [returnKey]);
+
   const value = useMemo<ReadingDateContextValue>(
     () => ({
       selectedDate: parseDateLocal(selectedDateKey),
       selectedDateKey,
       setSelectedDate,
       goToToday,
+      openLinkedReading,
+      returnDate: returnKey ? parseDateLocal(returnKey) : null,
+      returnToReading,
     }),
-    [selectedDateKey, setSelectedDate, goToToday]
+    [selectedDateKey, setSelectedDate, goToToday, openLinkedReading, returnKey, returnToReading]
   );
 
   return (
