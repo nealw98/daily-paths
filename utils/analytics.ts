@@ -448,7 +448,7 @@ export function useAnalytics() {
   }, [isDeveloper]);
 
   const trackModalShown = useCallback(
-    (modalName: 'subscriber_to_lifetime' | 'grandfathered') => {
+    (modalName: 'subscriber_to_lifetime' | 'grandfathered' | 'whats_new') => {
       const mp = getMixpanel();
       if (!mp) return;
       mp.track(ANALYTICS_EVENTS.MODAL_SHOWN, {

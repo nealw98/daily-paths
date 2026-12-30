@@ -8,7 +8,7 @@ A reading gets its own link only when the page truly extends it. Otherwise it ke
 
 ## The list
 
-`docs/reading-links.json`, all 366 days: 60 articles, 72 guides, 137 Step essays, 94 other daily readings, 3 general (February 25, May 30, June 12). June 20, God's Timing, opens Step Seven, which Neal picked himself. The 94 readings each have a short `reason`, written for review and not shown to users. The file is the starting list. The Supabase table is the source from then on.
+`docs/reading-links.json`, all 366 days: 60 articles, 72 guides, 137 Step essays, 94 other daily readings, 3 general (February 25, May 30, June 12). June 20, God's Timing, opens Step Six (Neal confirmed December 30). The 94 readings each have a short `reason`, written for review and not shown to users. The file is the starting list. The Supabase table is the source from then on.
 
 `day_of_year` is the scheduled day, as in the `readings` table: every year is counted as a leap year, so February 29 is 60 and March 1 is 61. No reading links to February 29, to the day before or after it, or to a reading in the website's "More on..." cards.
 
@@ -39,4 +39,4 @@ The table refuses a half-filled row. Phones pick up a change within about a day.
 
 ## Release
 
-`app.json` is set to 2.10.0 on this branch, so an over-the-air update from it can't reach 2.9 phones. 2.10 needs new builds for both stores, with new build numbers. How 2.10 presents the feature to users is not designed yet.
+`app.json` is set to 2.10.0 on this branch, so an over-the-air update from it can't reach 2.9 phones. 2.10 needs new builds for both stores, with new build numbers. People updating see a What's New screen once (`components/WhatsNew.tsx`, words in `constants/whatsNew.ts`); new installs skip it. The Developer Console can show it any time.

@@ -206,7 +206,7 @@ insert into public.reading_links (day_of_year, reading, link_type, linked_day, p
   (169, 'June 17: Too Tired to Hold On', 'step', null, '/steps/al-anon-step-6-willingness/', 'Step Six: Becoming Willing to Change', null),
   (170, 'June 18: The Stranger in the Mirror', 'article', null, '/articles/who-am-i-behind-the-mask/', 'Who Am I Behind the Mask?', null),
   (171, 'June 19: Pray for Openness', 'reading', 332, null, null, 'Praying to want the change'),
-  (172, 'June 20: God''s Timing', 'step', null, '/steps/al-anon-step-7-humility/', 'Step Seven: Asking for Help with Our Shortcomings', null),
+  (172, 'June 20: God''s Timing', 'step', null, '/steps/al-anon-step-6-willingness/', 'Step Six: Becoming Willing to Change', null),
   (173, 'June 21: A Grief Process', 'reading', 170, null, null, 'Who am I without the defect?'),
   (174, 'June 22: Always Filled With Something', 'step', null, '/steps/al-anon-step-6-willingness/', 'Step Six: Becoming Willing to Change', null),
   (175, 'June 23: I Am Not God', 'reading', 196, null, null, 'My part in the change'),

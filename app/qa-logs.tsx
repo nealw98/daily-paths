@@ -16,6 +16,7 @@ import Clipboard from "@react-native-clipboard/clipboard";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { WhatsNewScreen } from "../components/WhatsNew";
 import { OnboardingFlow } from "../components/onboarding/OnboardingFlow";
 import { fallbackColors, fonts, shadows } from "../constants/theme";
 import { fetchAccessGrantRows, type AccessGrantRows } from "../lib/accessDiagnostics";
@@ -35,6 +36,7 @@ export default function DeveloperConsoleScreen() {
   const [developerDevice, setDeveloperDeviceState] = useState(false);
   const [savingDeveloperDevice, setSavingDeveloperDevice] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showWhatsNew, setShowWhatsNew] = useState(false);
   const [accessLoading, setAccessLoading] = useState(true);
   const [rawEntitlements, setRawEntitlements] = useState<RawEntitlements | null>(null);
   const [grantRows, setGrantRows] = useState<AccessGrantRows | null>(null);
@@ -250,6 +252,29 @@ export default function DeveloperConsoleScreen() {
 
       <TouchableOpacity
         activeOpacity={0.78}
+        onPress={() => setShowWhatsNew(true)}
+        style={[
+          styles.actionCard,
+          shadows.ambient,
+          { backgroundColor: "#FFFFFF", borderColor: colors.border },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel="Show What's New"
+      >
+        <View style={[styles.iconTile, { backgroundColor: colors.secondaryContainer }]}>
+          <Ionicons name="sparkles-outline" size={24} color={colors.deepTeal} />
+        </View>
+        <View style={styles.rowCopy}>
+          <Text style={[styles.rowTitle, { color: colors.text }]}>Show What's New</Text>
+          <Text style={[styles.rowDescription, { color: colors.textSecondary }]}>
+            Opens the screen people see once after updating to this release.
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={21} color={colors.textSecondary} />
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        activeOpacity={0.78}
         onPress={runAgeCheckNow}
         style={[
           styles.actionCard,
@@ -318,6 +343,8 @@ export default function DeveloperConsoleScreen() {
         Version {appVersion} · Build {buildNumber}
       </Text>
       </ScrollView>
+
+      <WhatsNewScreen visible={showWhatsNew} onClose={() => setShowWhatsNew(false)} />
 
       <Modal supportedOrientations={MODAL_ORIENTATIONS}
         visible={showOnboarding}
