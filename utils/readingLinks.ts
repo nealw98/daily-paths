@@ -1,21 +1,23 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { supabase } from "../lib/supabase";
+import { dateFromScheduledDay } from "./dateUtils";
 import { qaLog } from "./qaLog";
 
 /**
- * The article, guide or Step essay each reading recommends, keyed by scheduled
- * day_of_year.
+ * The article, guide, Step essay or other reading each reading recommends,
+ * keyed by scheduled day_of_year.
  *
- * dailypaths.org publishes the list (data/reading-links.json in dailypaths-web),
- * so changing a link needs no app update. A day that isn't listed has no page
- * that truly extends its reading and keeps the general link.
+ * The list lives in the Supabase table reading_links, so changing a link needs
+ * no app update. A 'general' day has nothing that truly extends its reading
+ * and keeps the general link.
  */
-const LINKS_URL = "https://dailypaths.org/reading-links.json";
 const STORAGE_KEY = "reading_links_v1";
 const REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export interface ReadingLink {
   title: string;
-  path: string;
+  /** The page on dailypaths.org. Not set when the link is another reading. */
+  path?: string;
   /** Set when the link is another daily reading: its scheduled day_of_year. */
   day?: number;
 }
@@ -45,26 +47,58 @@ async function readStored(): Promise<void> {
   }
 }
 
+interface LinkRow {
+  day_of_year: number;
+  linked_day: number | null;
+  path: string | null;
+  title: string | null;
+}
+
+/** "November 25": the calendar name of a scheduled day. */
+function scheduledDayLabel(day: number): string {
+  // Any leap year has all 366 scheduled days.
+  const date = dateFromScheduledDay(day, 2024);
+  return date ? date.toLocaleDateString("en-US", { month: "long", day: "numeric" }) : "";
+}
+
+function toLink(row: LinkRow, readingTitles: Map<number, string>): ReadingLink | null {
+  if (row.linked_day) {
+    // Taken from the reading itself, so renaming a reading carries over.
+    const title = readingTitles.get(row.linked_day);
+    return title
+      ? { title: `${scheduledDayLabel(row.linked_day)}: ${title}`, day: row.linked_day }
+      : null;
+  }
+  return row.title && row.path?.startsWith("/") ? { title: row.title, path: row.path } : null;
+}
+
 async function fetchRemote(): Promise<void> {
   try {
-    const response = await fetch(LINKS_URL);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const { links } = (await response.json()) as { links?: Record<string, Partial<ReadingLink>> };
-    if (!links) throw new Error("no links in response");
+    const [links, readings] = await Promise.all([
+      supabase.from("reading_links").select("day_of_year, linked_day, path, title"),
+      supabase.from("readings").select("day_of_year, title"),
+    ]);
+    if (links.error) throw links.error;
+    if (readings.error) throw readings.error;
 
+    const readingTitles = new Map(
+      (readings.data as { day_of_year: number; title: string }[]).map((r) => [r.day_of_year, r.title])
+    );
     const byDay: LinksByDay = {};
-    for (const [day, link] of Object.entries(links)) {
-      if (link?.title && link.path?.startsWith("/")) {
-        byDay[day] = { title: link.title, path: link.path, day: link.day };
-      }
+    for (const row of links.data as LinkRow[]) {
+      const link = toLink(row, readingTitles);
+      if (link) byDay[row.day_of_year] = link;
     }
+    // An empty answer means something is wrong with the table, not that every link was removed.
+    if (!Object.keys(byDay).length) throw new Error("no links in response");
+
     memory = { fetchedAt: Date.now(), byDay };
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(memory));
     qaLog("reading-links", "Fetched links", { count: Object.keys(byDay).length });
   } catch (e) {
-    // Offline or not published yet: keep the stored links, or the general one.
+    // Offline or unavailable: keep the stored links, or the general one.
     qaLog("reading-links", "Fetch failed", {
-      message: e instanceof Error ? e.message : String(e),
+      message: (e as { message?: string })?.message ?? String(e),
     });
   }
 }

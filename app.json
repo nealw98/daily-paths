@@ -3,7 +3,7 @@
     "name": "Daily Paths",
     "slug": "daily-paths",
     "scheme": "dailypaths",
-    "version": "2.9.0",
+    "version": "2.10.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",

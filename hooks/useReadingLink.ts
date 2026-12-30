@@ -41,6 +41,7 @@ export function useReadingLink(date: Date) {
     if (!target) return GENERAL;
     return { title: link.title, subtitle: "Read next", inApp: true, open: () => openLinkedReading(target) };
   }
+  if (!link.path) return GENERAL;
   return {
     title: link.title,
     subtitle: "Read next at dailypaths.org",
