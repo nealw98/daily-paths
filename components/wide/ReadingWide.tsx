@@ -13,8 +13,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { Ionicons, MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
 import { fonts, layout, wideType } from "../../constants/theme";
-import { SITE_LINKS } from "../../constants/siteLinks";
 import { READING_ASIDE_FRACTION } from "../../constants/wideLayout";
+import { useReadingLink } from "../../hooks/useReadingLink";
 import { useTheme } from "../../hooks/useTheme";
 import { useTypography } from "../../hooks/useTypography";
 import type { DailyReading } from "../../types/readings";
@@ -97,6 +97,7 @@ export function ReadingWide({
   const { colors } = useTheme();
   const { typography } = useTypography();
   const insets = useSafeAreaInsets();
+  const siteCard = useReadingLink(reading.date);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   // Kept locally so the heart flips at once, as on the phone Reading.
   const [bookmarked, setBookmarked] = useState(isBookmarked);
@@ -355,17 +356,17 @@ export function ReadingWide({
 
 
       <Pressable
-        onPress={() => Linking.openURL(SITE_LINKS.articles)}
+        onPress={() => Linking.openURL(siteCard.url)}
         accessibilityRole="link"
-        accessibilityLabel="Discover related readings and articles at dailypaths.org"
+        accessibilityLabel={`${siteCard.title}. ${siteCard.subtitle}`}
         style={({ pressed }) => [styles.related, { backgroundColor: colors.surfaceContainerHigh }, pressed && styles.pressed]}
       >
         <View style={[styles.relatedIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
           <MaterialIcons name="language" size={20} color={colors.secondary} />
         </View>
         <View style={styles.flex}>
-          <Text style={[wideType.row, { color: colors.primaryContainer }]}>Discover related readings and articles</Text>
-          <Text style={[wideType.secondary, { color: colors.onSurfaceVariant }]}>dailypaths.org</Text>
+          <Text style={[wideType.row, { color: colors.primaryContainer }]}>{siteCard.title}</Text>
+          <Text style={[wideType.secondary, { color: colors.onSurfaceVariant }]}>{siteCard.subtitle}</Text>
         </View>
         <MaterialIcons name="north-east" size={14} color={colors.secondary} />
       </Pressable>

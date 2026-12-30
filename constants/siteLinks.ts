@@ -16,3 +16,6 @@ export const SITE_LINKS = {
   privacy: siteLink("/privacy/", "privacy"),
   support: siteLink("/support/", "support"),
 };
+
+/** A page chosen for one reading, labeled apart from the general link. */
+export const readingMatchLink = (path: string) => siteLink(path, "reading_match");

@@ -20,7 +20,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { fonts, layout, typography as staticTypography } from "../constants/theme";
-import { SITE_LINKS } from "../constants/siteLinks";
+import { useReadingLink } from "../hooks/useReadingLink";
 import { useTheme } from "../hooks/useTheme";
 import { useSettings } from "../hooks/useSettings";
 import { useTypography } from "../hooks/useTypography";
@@ -152,6 +152,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
 }) => {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const siteCard = useReadingLink(reading.date);
   const [localBookmarked, setLocalBookmarked] = useState(isBookmarked);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -719,9 +720,9 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
               )}
 
               <Pressable
-                onPress={() => Linking.openURL(SITE_LINKS.articles)}
+                onPress={() => Linking.openURL(siteCard.url)}
                 accessibilityRole="link"
-                accessibilityLabel="Discover related readings and articles at dailypaths.org"
+                accessibilityLabel={`${siteCard.title}. ${siteCard.subtitle}`}
                 style={({ pressed }) => [
                   styles.related,
                   { backgroundColor: colors.surfaceContainerHigh },
@@ -742,7 +743,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                       },
                     ]}
                   >
-                    Discover related readings and articles
+                    {siteCard.title}
                   </Text>
                   <Text
                     style={[
@@ -754,7 +755,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                       },
                     ]}
                   >
-                    dailypaths.org
+                    {siteCard.subtitle}
                   </Text>
                 </View>
                 <MaterialIcons name="north-east" size={14} color={colors.secondary} />
