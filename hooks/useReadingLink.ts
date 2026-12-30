@@ -20,7 +20,7 @@ const GENERAL = {
  * daily reading opens here in the app, like picking its date.
  */
 export function useReadingLink(date: Date) {
-  const { setSelectedDate } = useReadingDate();
+  const { openLinkedReading } = useReadingDate();
   const day = getScheduledDayOfYear(date);
   const [loaded, setLoaded] = useState<{ day: number; link: ReadingLink | null } | null>(null);
 
@@ -39,7 +39,7 @@ export function useReadingLink(date: Date) {
   if (link.day) {
     const target = dateFromScheduledDay(link.day, date.getFullYear());
     if (!target) return GENERAL;
-    return { title: link.title, subtitle: "Read next", inApp: true, open: () => setSelectedDate(target) };
+    return { title: link.title, subtitle: "Read next", inApp: true, open: () => openLinkedReading(target) };
   }
   return {
     title: link.title,

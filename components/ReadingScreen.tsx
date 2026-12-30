@@ -24,6 +24,7 @@ import { useTheme } from "../hooks/useTheme";
 import { useSettings } from "../hooks/useSettings";
 import { useTypography } from "../hooks/useTypography";
 import { CONTENT_MAX_FONT_MULTIPLIER } from "../constants/fontScaling";
+import { ReturnToReading } from "./ReturnToReading";
 import { DailyReading } from "../types/readings";
 import { BookmarkToast } from "./BookmarkToast";
 import { ReadingFeedback } from "./ReadingFeedback";
@@ -554,6 +555,8 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                 </TouchableOpacity>
               </View>
 
+              <ReturnToReading />
+
               <View style={styles.pageIntro}>
                 <View style={styles.pageIntroCopy}>
                   <Text style={[styles.pageTitle, pageTitleType, { color: colors.onSurface }]}>
@@ -717,6 +720,8 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                   </View>
                 </View>
               )}
+
+              <ReturnToReading />
 
               <Pressable
                 onPress={siteCard.open}

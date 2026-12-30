@@ -16,6 +16,7 @@ import { READING_ASIDE_FRACTION } from "../../constants/wideLayout";
 import { useReadingLink } from "../../hooks/useReadingLink";
 import { useTheme } from "../../hooks/useTheme";
 import { useTypography } from "../../hooks/useTypography";
+import { ReturnToReading } from "../ReturnToReading";
 import type { DailyReading } from "../../types/readings";
 import { getScheduledDayOfYear } from "../../utils/dateUtils";
 import { renderInlineMarkdown } from "../ReadingScreen";
@@ -227,6 +228,7 @@ export function ReadingWide({
 
   const article = (
     <>
+      <ReturnToReading />
       <Text style={[wideType.bigTitle, styles.title, { color: colors.onSurface }]}>
         {reading.title}
       </Text>
@@ -354,6 +356,7 @@ export function ReadingWide({
       )}
 
 
+      <ReturnToReading />
       <Pressable
         onPress={siteCard.open}
         accessibilityRole={siteCard.inApp ? "button" : "link"}
