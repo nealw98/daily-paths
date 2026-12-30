@@ -16,6 +16,8 @@ const REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export interface ReadingLink {
   title: string;
   path: string;
+  /** Set when the link is another daily reading: its scheduled day_of_year. */
+  day?: number;
 }
 
 type LinksByDay = Record<string, ReadingLink>;
@@ -53,7 +55,7 @@ async function fetchRemote(): Promise<void> {
     const byDay: LinksByDay = {};
     for (const [day, link] of Object.entries(links)) {
       if (link?.title && link.path?.startsWith("/")) {
-        byDay[day] = { title: link.title, path: link.path };
+        byDay[day] = { title: link.title, path: link.path, day: link.day };
       }
     }
     memory = { fetchedAt: Date.now(), byDay };

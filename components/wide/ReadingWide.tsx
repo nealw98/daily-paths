@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -356,19 +355,19 @@ export function ReadingWide({
 
 
       <Pressable
-        onPress={() => Linking.openURL(siteCard.url)}
-        accessibilityRole="link"
+        onPress={siteCard.open}
+        accessibilityRole={siteCard.inApp ? "button" : "link"}
         accessibilityLabel={`${siteCard.title}. ${siteCard.subtitle}`}
         style={({ pressed }) => [styles.related, { backgroundColor: colors.surfaceContainerHigh }, pressed && styles.pressed]}
       >
         <View style={[styles.relatedIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
-          <MaterialIcons name="language" size={20} color={colors.secondary} />
+          <MaterialIcons name={siteCard.inApp ? "menu-book" : "language"} size={20} color={colors.secondary} />
         </View>
         <View style={styles.flex}>
           <Text style={[wideType.row, { color: colors.primaryContainer }]}>{siteCard.title}</Text>
           <Text style={[wideType.secondary, { color: colors.onSurfaceVariant }]}>{siteCard.subtitle}</Text>
         </View>
-        <MaterialIcons name="north-east" size={14} color={colors.secondary} />
+        <MaterialIcons name={siteCard.inApp ? "chevron-right" : "north-east"} size={14} color={colors.secondary} />
       </Pressable>
     </>
   );

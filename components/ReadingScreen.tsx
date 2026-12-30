@@ -12,7 +12,6 @@ import {
   Switch,
   AppState,
   useWindowDimensions,
-  Linking,
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons, MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -720,8 +719,8 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
               )}
 
               <Pressable
-                onPress={() => Linking.openURL(siteCard.url)}
-                accessibilityRole="link"
+                onPress={siteCard.open}
+                accessibilityRole={siteCard.inApp ? "button" : "link"}
                 accessibilityLabel={`${siteCard.title}. ${siteCard.subtitle}`}
                 style={({ pressed }) => [
                   styles.related,
@@ -730,7 +729,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                 ]}
               >
                 <View style={[styles.relatedIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
-                  <MaterialIcons name="language" size={20} color={colors.secondary} />
+                  <MaterialIcons name={siteCard.inApp ? "menu-book" : "language"} size={20} color={colors.secondary} />
                 </View>
                 <View style={styles.relatedCopy}>
                   <Text
@@ -758,7 +757,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                     {siteCard.subtitle}
                   </Text>
                 </View>
-                <MaterialIcons name="north-east" size={14} color={colors.secondary} />
+                <MaterialIcons name={siteCard.inApp ? "chevron-right" : "north-east"} size={14} color={colors.secondary} />
               </Pressable>
 
               <View style={styles.actionsHeader}>
