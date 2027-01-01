@@ -11,6 +11,6 @@ export const WHATS_NEW = {
   intro:
     "At the bottom of each reflection, the app now recommends an additional reading related to that topic. It might be an article, guide or Step essay on our website, or another reflection here in the app.",
   // A real link from the list, as it looks under a reading.
-  example: { inApp: false, title: "“What Is Detachment with Love? How to Practice It”" },
+  example: { isReading: false, title: "“What Is Detachment with Love? How to Practice It”" },
   button: "Continue",
 };

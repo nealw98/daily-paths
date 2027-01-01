@@ -34,7 +34,7 @@ export function useReadingLink(date: Date): ReadMoreCardProps {
     router.push({ pathname: "/site-page", params: { url } });
   };
   const general: ReadMoreCardProps = {
-    inApp: false,
+    isReading: false,
     title: "Articles, guides and daily readings",
     onPress: openSite(GENERAL_LINK),
   };
@@ -44,8 +44,8 @@ export function useReadingLink(date: Date): ReadMoreCardProps {
   if (link.day) {
     const target = dateFromScheduledDay(link.day, date.getFullYear());
     if (!target) return general;
-    return { inApp: true, title: link.title, onPress: () => openLinkedReading(target) };
+    return { isReading: true, title: link.title, onPress: () => openLinkedReading(target) };
   }
   if (!link.path) return general;
-  return { inApp: false, title: link.title, onPress: openSite(readingMatchLink(link.path)) };
+  return { isReading: false, title: link.title, onPress: openSite(readingMatchLink(link.path)) };
 }

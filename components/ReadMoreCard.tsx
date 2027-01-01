@@ -6,25 +6,25 @@ import { useTheme } from "../hooks/useTheme";
 import { useTypography } from "../hooks/useTypography";
 
 export interface ReadMoreCardProps {
-  /** Opens another daily reading in the app, not a page on dailypaths.org. */
-  inApp: boolean;
+  /** Another daily reading, not a page of dailypaths.org. */
+  isReading: boolean;
   title: string;
   /** Leave out to show the card as a picture that opens nothing (What's New). */
   onPress?: () => void;
 }
 
 /** The one page or reading chosen to follow a reading. */
-export function ReadMoreCard({ inApp, title, onPress }: ReadMoreCardProps) {
+export function ReadMoreCard({ isReading, title, onPress }: ReadMoreCardProps) {
   const { colors } = useTheme();
   const { typography } = useTypography();
-  const heading = inApp ? "Related reading" : "Read more on dailypaths.org";
+  const heading = isReading ? "Related reading" : "Read more on dailypaths.org";
 
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
       accessible
-      accessibilityRole={!onPress ? undefined : inApp ? "button" : "link"}
+      accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={`${heading}. ${title}`}
       style={({ pressed }) => [
         styles.card,
@@ -56,9 +56,9 @@ export function ReadMoreCard({ inApp, title, onPress }: ReadMoreCardProps) {
             },
           ]}
         >
-          {inApp ? "Read" : "Visit"}
+          {isReading ? "Read" : "Visit"}
         </Text>
-        <MaterialIcons name={inApp ? "chevron-right" : "north-east"} size={16} color={colors.surface} />
+        <MaterialIcons name="chevron-right" size={16} color={colors.surface} />
       </View>
     </Pressable>
   );
