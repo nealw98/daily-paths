@@ -7,9 +7,9 @@
  */
 export const WHATS_NEW = {
   version: "2.10",
-  title: "Read more after each reading",
+  title: "Additional reading for each reflection",
   intro:
-    "Each reading now ends with something more to read, chosen to go with it. It might be an article, guide or Step essay on our website, or a related reading here in the app.",
+    "At the bottom of each reflection, the app now recommends additional readings that go with that topic. It might be an article, guide or Step essay on our website, or another reflection here in the app.",
   // A real link from the list, as it looks under a reading.
   example: { inApp: false, title: "“What Is Detachment with Love? How to Practice It”" },
   button: "Continue",
