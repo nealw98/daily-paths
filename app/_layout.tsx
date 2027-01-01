@@ -56,6 +56,7 @@ import { useAnalytics } from "../utils/analytics";
 import Constants from "expo-constants";
 import { OnboardingFlow } from "../components/onboarding/OnboardingFlow";
 import SideInsetGuard, { MainNav, useRailStatusBarStyle } from "../components/layout/SideInsetGuard";
+import { WhatsNewGate } from "../components/WhatsNew";
 import { AgeAssuranceGate } from "../components/AgeAssuranceGate";
 import { watchDisplayOrientationRule } from "../lib/orientation";
 
@@ -335,7 +336,7 @@ function SubscriptionTree({
   restarting,
   handleRestart,
 }: SubscriptionTreeProps) {
-  const { gate, loading } = useSubscriptionContext();
+  const { gate, loading, pendingModal } = useSubscriptionContext();
   const showMainStack =
     Platform.OS !== "android" || (!loading && gate === "none");
   const showOnboarding =
@@ -356,6 +357,7 @@ function SubscriptionTree({
       {/* Store age assurance (Texas SB 2420 and later states); see utils/ageAssurance.ts. */}
       {showMainStack ? <AgeAssuranceGate /> : null}
       <PendingModalPresenter />
+      <WhatsNewGate ready={showMainStack && !loading && !pendingModal} />
       {updateReady && (
         <View style={styles.updateBanner}>
           <Text style={styles.updateText}>

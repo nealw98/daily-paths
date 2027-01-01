@@ -7,8 +7,9 @@ import {
   Share,
   AppState,
   AppStateStatus,
+  BackHandler,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ReadingScreen } from "../../components/ReadingScreen";
 import { JournalCategoryPicker } from "../../components/journal/JournalCategoryPicker";
 import { JournalEntryEditor } from "../../components/journal/JournalEntryEditor";
@@ -23,7 +24,8 @@ import { useReading } from "../../hooks/useReading";
 import { useAvailableDates } from "../../hooks/useAvailableDates";
 import { useBookmarkManager } from "../../hooks/useBookmarkManager";
 import { hasSeenInstruction, markInstructionSeen } from "../../utils/bookmarkStorage";
-import { getScheduledDayOfYear } from "../../utils/dateUtils";
+import { formatDateLocal, getScheduledDayOfYear } from "../../utils/dateUtils";
+import { isOnSiteTrip } from "../../utils/siteReturn";
 import { useReadingDate } from "../../contexts/ReadingDateContext";
 import { useTheme } from "../../hooks/useTheme";
 import * as Notifications from "expo-notifications";
@@ -51,7 +53,21 @@ export default function ReadingDetail() {
     selectedDate: currentDate,
     setSelectedDate: setCurrentDate,
     goToToday,
+    returnDate,
+    returnToReading,
   } = useReadingDate();
+
+  // Android's Back button first undoes a reading-to-reading link.
+  useFocusEffect(
+    useCallback(() => {
+      if (!returnDate) return;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        returnToReading();
+        return true;
+      });
+      return () => sub.remove();
+    }, [returnDate, returnToReading])
+  );
   const [showInstruction, setShowInstruction] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [navigationMethod, setNavigationMethod] = useState<NavigationMethod>('app_open');
@@ -156,7 +172,7 @@ export default function ReadingDetail() {
       if (nextAppState === 'active') {
         const now = new Date();
         const selectedDate = currentDateRef.current;
-        if (!isSameLocalDay(selectedDate, now)) {
+        if (!isSameLocalDay(selectedDate, now) && !isOnSiteTrip(formatDateLocal(selectedDate))) {
           setCurrentDate(now);
           setNavigationMethod("app_open");
         }

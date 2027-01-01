@@ -12,7 +12,6 @@ import {
   Switch,
   AppState,
   useWindowDimensions,
-  Linking,
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons, MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -20,11 +19,13 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { fonts, layout, typography as staticTypography } from "../constants/theme";
-import { SITE_LINKS } from "../constants/siteLinks";
+import { ReadMoreCard } from "./ReadMoreCard";
+import { useReadingLink } from "../hooks/useReadingLink";
 import { useTheme } from "../hooks/useTheme";
 import { useSettings } from "../hooks/useSettings";
 import { useTypography } from "../hooks/useTypography";
 import { CONTENT_MAX_FONT_MULTIPLIER } from "../constants/fontScaling";
+import { ReturnToReading } from "./ReturnToReading";
 import { DailyReading } from "../types/readings";
 import { BookmarkToast } from "./BookmarkToast";
 import { ReadingFeedback } from "./ReadingFeedback";
@@ -152,6 +153,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
 }) => {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const readMore = useReadingLink(reading.date);
   const [localBookmarked, setLocalBookmarked] = useState(isBookmarked);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -554,6 +556,8 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                 </TouchableOpacity>
               </View>
 
+              <ReturnToReading />
+
               <View style={styles.pageIntro}>
                 <View style={styles.pageIntroCopy}>
                   <Text style={[styles.pageTitle, pageTitleType, { color: colors.onSurface }]}>
@@ -718,47 +722,11 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
                 </View>
               )}
 
-              <Pressable
-                onPress={() => Linking.openURL(SITE_LINKS.articles)}
-                accessibilityRole="link"
-                accessibilityLabel="Discover related readings and articles at dailypaths.org"
-                style={({ pressed }) => [
-                  styles.related,
-                  { backgroundColor: colors.surfaceContainerHigh },
-                  pressed && { opacity: 0.6 },
-                ]}
-              >
-                <View style={[styles.relatedIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
-                  <MaterialIcons name="language" size={20} color={colors.secondary} />
-                </View>
-                <View style={styles.relatedCopy}>
-                  <Text
-                    style={[
-                      styles.relatedTitle,
-                      {
-                        fontSize: typography.bodySmall.fontSize,
-                        lineHeight: typography.bodySmall.lineHeight,
-                        color: colors.primaryContainer,
-                      },
-                    ]}
-                  >
-                    Discover related readings and articles
-                  </Text>
-                  <Text
-                    style={[
-                      styles.relatedUrl,
-                      {
-                        fontSize: typography.label.fontSize,
-                        lineHeight: typography.label.lineHeight,
-                        color: colors.onSurfaceVariant,
-                      },
-                    ]}
-                  >
-                    dailypaths.org
-                  </Text>
-                </View>
-                <MaterialIcons name="north-east" size={14} color={colors.secondary} />
-              </Pressable>
+              <ReturnToReading />
+
+              <View style={styles.readMore}>
+                <ReadMoreCard {...readMore} />
+              </View>
 
               <View style={styles.actionsHeader}>
                 <TouchableOpacity
@@ -1316,31 +1284,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   // The dailypaths.org link, as on the wide Reading (ReadingWide.tsx).
-  related: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginTop: 16,
-    borderRadius: layout.borderRadius,
-  },
-  relatedIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  relatedCopy: {
-    flex: 1,
-    minWidth: 0,
-  },
-  relatedTitle: {
-    fontFamily: fonts.bodyFamilySemiBold,
-  },
-  relatedUrl: {
-    fontFamily: fonts.bodyFamily,
-  },
+  readMore: { marginTop: 16 },
 });
 

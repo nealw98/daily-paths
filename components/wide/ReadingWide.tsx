@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -13,10 +12,12 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { Ionicons, MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
 import { fonts, layout, wideType } from "../../constants/theme";
-import { SITE_LINKS } from "../../constants/siteLinks";
 import { READING_ASIDE_FRACTION } from "../../constants/wideLayout";
+import { ReadMoreCard } from "../ReadMoreCard";
+import { useReadingLink } from "../../hooks/useReadingLink";
 import { useTheme } from "../../hooks/useTheme";
 import { useTypography } from "../../hooks/useTypography";
+import { ReturnToReading } from "../ReturnToReading";
 import type { DailyReading } from "../../types/readings";
 import { getScheduledDayOfYear } from "../../utils/dateUtils";
 import { renderInlineMarkdown } from "../ReadingScreen";
@@ -97,6 +98,7 @@ export function ReadingWide({
   const { colors } = useTheme();
   const { typography } = useTypography();
   const insets = useSafeAreaInsets();
+  const readMore = useReadingLink(reading.date);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   // Kept locally so the heart flips at once, as on the phone Reading.
   const [bookmarked, setBookmarked] = useState(isBookmarked);
@@ -227,6 +229,7 @@ export function ReadingWide({
 
   const article = (
     <>
+      <ReturnToReading />
       <Text style={[wideType.bigTitle, styles.title, { color: colors.onSurface }]}>
         {reading.title}
       </Text>
@@ -354,21 +357,8 @@ export function ReadingWide({
       )}
 
 
-      <Pressable
-        onPress={() => Linking.openURL(SITE_LINKS.articles)}
-        accessibilityRole="link"
-        accessibilityLabel="Discover related readings and articles at dailypaths.org"
-        style={({ pressed }) => [styles.related, { backgroundColor: colors.surfaceContainerHigh }, pressed && styles.pressed]}
-      >
-        <View style={[styles.relatedIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
-          <MaterialIcons name="language" size={20} color={colors.secondary} />
-        </View>
-        <View style={styles.flex}>
-          <Text style={[wideType.row, { color: colors.primaryContainer }]}>Discover related readings and articles</Text>
-          <Text style={[wideType.secondary, { color: colors.onSurfaceVariant }]}>dailypaths.org</Text>
-        </View>
-        <MaterialIcons name="north-east" size={14} color={colors.secondary} />
-      </Pressable>
+      <ReturnToReading />
+      <ReadMoreCard {...readMore} />
     </>
   );
 
@@ -521,20 +511,4 @@ const styles = StyleSheet.create({
   },
   practiceLine: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4 },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  related: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginTop: 4,
-    borderRadius: layout.borderRadius,
-  },
-  relatedIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 });

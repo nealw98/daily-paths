@@ -89,6 +89,15 @@ export function getWeekOfYear(date: Date): number {
   return Math.floor((dayOfYear - 1) / 7) + 1;
 }
 
+/**
+ * The inverse of getScheduledDayOfYear: the date in `year` that shows this
+ * reading. Null for Feb 29 (60) in a non-leap year, which has no such date.
+ */
+export function dateFromScheduledDay(scheduledDay: number, year: number): Date | null {
+  if (isLeapYear(year) || scheduledDay < 60) return dateFromDayOfYear(scheduledDay, year);
+  return scheduledDay === 60 ? null : dateFromDayOfYear(scheduledDay - 1, year);
+}
+
 export function getScheduledDayOfYear(date: Date): number {
   const real = getDayOfYear(date);
   const year = date.getFullYear();  if (isLeapYear(year) || real <= 59) {
