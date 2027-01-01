@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { formatDateLocal, parseDateLocal } from "../utils/dateUtils";
+import { endSiteTrip } from "../utils/siteReturn";
 
 /**
  * Holds the calendar day whose reading is currently being viewed.
@@ -52,6 +53,7 @@ export const ReadingDateProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const setSelectedDate = useCallback((date: Date) => {
     const next = formatDateLocal(date);
+    endSiteTrip();
     setTrail((prev) => (prev.length ? [] : prev));
     setSelectedDateKey((prev) => (prev === next ? prev : next));
   }, []);
@@ -62,6 +64,7 @@ export const ReadingDateProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const openLinkedReading = useCallback(
     (date: Date) => {
+      endSiteTrip();
       setTrail((prev) => [...prev, selectedDateKey]);
       setSelectedDateKey(formatDateLocal(date));
     },
@@ -71,6 +74,7 @@ export const ReadingDateProvider: React.FC<{ children: React.ReactNode }> = ({
   const returnKey = trail[trail.length - 1];
   const returnToReading = useCallback(() => {
     if (!returnKey) return;
+    endSiteTrip();
     setTrail((prev) => prev.slice(0, -1));
     setSelectedDateKey(returnKey);
   }, [returnKey]);

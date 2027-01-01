@@ -24,7 +24,8 @@ import { useReading } from "../../hooks/useReading";
 import { useAvailableDates } from "../../hooks/useAvailableDates";
 import { useBookmarkManager } from "../../hooks/useBookmarkManager";
 import { hasSeenInstruction, markInstructionSeen } from "../../utils/bookmarkStorage";
-import { getScheduledDayOfYear } from "../../utils/dateUtils";
+import { formatDateLocal, getScheduledDayOfYear, parseDateLocal } from "../../utils/dateUtils";
+import { isOnSiteTrip, leaveForSite } from "../../utils/siteReturn";
 import { useReadingDate } from "../../contexts/ReadingDateContext";
 import { useTheme } from "../../hooks/useTheme";
 import * as Notifications from "expo-notifications";
@@ -44,7 +45,7 @@ function addDays(date: Date, amount: number): Date {
 export default function ReadingDetail() {
   const { colors, colorScheme, isDark } = useTheme();
   const router = useRouter();
-  const params = useLocalSearchParams<{ jump?: string; ts?: string }>();
+  const params = useLocalSearchParams<{ jump?: string; ts?: string; date?: string }>();
 
   // The viewed day lives in a provider so the date picker and Favorites —
   // both of which sit outside the tab navigator — can change it directly.
@@ -118,6 +119,17 @@ export default function ReadingDetail() {
     router.setParams({ jump: undefined, ts: undefined });
   }, [params?.jump, params?.ts, router, goToToday]);
 
+  // The website's "Back to your reading" link, when the app had moved on or closed.
+  useEffect(() => {
+    if (!params?.date) return;
+    const date = parseDateLocal(params.date);
+    router.setParams({ date: undefined });
+    if (Number.isNaN(date.getTime())) return;
+    setCurrentDate(date);
+    // Keeps the app's return to today (below) from moving it again.
+    leaveForSite(formatDateLocal(date));
+  }, [params?.date, router, setCurrentDate]);
+
   useEffect(() => {
     if (error && reading) {
       setToastMessage(error);
@@ -171,7 +183,7 @@ export default function ReadingDetail() {
       if (nextAppState === 'active') {
         const now = new Date();
         const selectedDate = currentDateRef.current;
-        if (!isSameLocalDay(selectedDate, now)) {
+        if (!isSameLocalDay(selectedDate, now) && !isOnSiteTrip(formatDateLocal(selectedDate))) {
           setCurrentDate(now);
           setNavigationMethod("app_open");
         }

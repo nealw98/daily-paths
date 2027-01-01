@@ -13,6 +13,7 @@ import * as Haptics from "expo-haptics";
 import { Ionicons, MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
 import { fonts, layout, wideType } from "../../constants/theme";
 import { READING_ASIDE_FRACTION } from "../../constants/wideLayout";
+import { GoDeeperCard } from "../GoDeeperCard";
 import { useReadingLink } from "../../hooks/useReadingLink";
 import { useTheme } from "../../hooks/useTheme";
 import { useTypography } from "../../hooks/useTypography";
@@ -97,7 +98,7 @@ export function ReadingWide({
   const { colors } = useTheme();
   const { typography } = useTypography();
   const insets = useSafeAreaInsets();
-  const siteCard = useReadingLink(reading.date);
+  const goDeeper = useReadingLink(reading.date);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   // Kept locally so the heart flips at once, as on the phone Reading.
   const [bookmarked, setBookmarked] = useState(isBookmarked);
@@ -357,21 +358,7 @@ export function ReadingWide({
 
 
       <ReturnToReading />
-      <Pressable
-        onPress={siteCard.open}
-        accessibilityRole={siteCard.inApp ? "button" : "link"}
-        accessibilityLabel={`${siteCard.title}. ${siteCard.subtitle}`}
-        style={({ pressed }) => [styles.related, { backgroundColor: colors.surfaceContainerHigh }, pressed && styles.pressed]}
-      >
-        <View style={[styles.relatedIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
-          <MaterialIcons name={siteCard.inApp ? "menu-book" : "language"} size={20} color={colors.secondary} />
-        </View>
-        <View style={styles.flex}>
-          <Text style={[wideType.row, { color: colors.primaryContainer }]}>{siteCard.title}</Text>
-          <Text style={[wideType.secondary, { color: colors.onSurfaceVariant }]}>{siteCard.subtitle}</Text>
-        </View>
-        <MaterialIcons name={siteCard.inApp ? "chevron-right" : "north-east"} size={14} color={colors.secondary} />
-      </Pressable>
+      <GoDeeperCard {...goDeeper} />
     </>
   );
 
@@ -524,20 +511,4 @@ const styles = StyleSheet.create({
   },
   practiceLine: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4 },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  related: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginTop: 4,
-    borderRadius: layout.borderRadius,
-  },
-  relatedIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 });

@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MaterialIcons } from "@expo/vector-icons";
 import { useTheme } from "../hooks/useTheme";
 import { useTypography } from "../hooks/useTypography";
-import { fonts, layout } from "../constants/theme";
+import { fonts } from "../constants/theme";
 import { MODAL_ORIENTATIONS } from "../constants/modal";
 import { WHATS_NEW } from "../constants/whatsNew";
 import { markWhatsNewSeen, shouldShowWhatsNew } from "../utils/whatsNew";
 import { useAnalytics } from "../utils/analytics";
+import { GoDeeperCard } from "./GoDeeperCard";
 import { SanctuaryButton } from "./ui/Sanctuary";
 
 /** What a release adds (constants/whatsNew.ts), over the whole screen. */
@@ -55,24 +55,10 @@ export function WhatsNewContent({ onClose }: { onClose: () => void }) {
           </Text>
           <Text style={[typography.body, { color: colors.onSurfaceVariant }]}>{WHATS_NEW.intro}</Text>
 
-          {WHATS_NEW.examples.map((example) => (
-            <View key={example.title} style={styles.example} accessible>
-              <Text style={[typography.bodySmall, { color: colors.onSurface }]}>{example.caption}</Text>
-              {/* The card under a reading (ReadingScreen), as a picture: it doesn't open anything. */}
-              <View style={[styles.card, { backgroundColor: colors.surfaceContainerHigh }]}>
-                <View style={[styles.cardIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
-                  <MaterialIcons name={example.inApp ? "menu-book" : "language"} size={20} color={colors.secondary} />
-                </View>
-                <View style={styles.cardCopy}>
-                  <Text style={[typography.bodySmall, styles.cardTitle, { color: colors.primaryContainer }]}>
-                    {example.title}
-                  </Text>
-                  <Text style={[typography.label, { color: colors.onSurfaceVariant }]}>{example.subtitle}</Text>
-                </View>
-                <MaterialIcons name={example.inApp ? "chevron-right" : "north-east"} size={14} color={colors.secondary} />
-              </View>
-            </View>
-          ))}
+          {/* As it looks under a reading; here it opens nothing. */}
+          <View style={styles.example}>
+            <GoDeeperCard {...WHATS_NEW.example} />
+          </View>
         </View>
       </ScrollView>
       <View style={[styles.column, styles.action]}>
@@ -135,10 +121,6 @@ const styles = StyleSheet.create({
     lineHeight: 36,
     letterSpacing: -0.5,
   },
-  example: { marginTop: 28, gap: 10 },
-  card: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: layout.borderRadius, paddingVertical: 12, paddingHorizontal: 14 },
-  cardIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  cardCopy: { flex: 1 },
-  cardTitle: { fontFamily: fonts.bodyFamilySemiBold },
+  example: { marginTop: 28 },
   action: { paddingTop: 12, paddingBottom: 20 },
 });

@@ -19,6 +19,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { fonts, layout, typography as staticTypography } from "../constants/theme";
+import { GoDeeperCard } from "./GoDeeperCard";
 import { useReadingLink } from "../hooks/useReadingLink";
 import { useTheme } from "../hooks/useTheme";
 import { useSettings } from "../hooks/useSettings";
@@ -152,7 +153,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
 }) => {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const siteCard = useReadingLink(reading.date);
+  const goDeeper = useReadingLink(reading.date);
   const [localBookmarked, setLocalBookmarked] = useState(isBookmarked);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -723,47 +724,9 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
 
               <ReturnToReading />
 
-              <Pressable
-                onPress={siteCard.open}
-                accessibilityRole={siteCard.inApp ? "button" : "link"}
-                accessibilityLabel={`${siteCard.title}. ${siteCard.subtitle}`}
-                style={({ pressed }) => [
-                  styles.related,
-                  { backgroundColor: colors.surfaceContainerHigh },
-                  pressed && { opacity: 0.6 },
-                ]}
-              >
-                <View style={[styles.relatedIcon, { backgroundColor: colors.surfaceContainerLowest }]}>
-                  <MaterialIcons name={siteCard.inApp ? "menu-book" : "language"} size={20} color={colors.secondary} />
-                </View>
-                <View style={styles.relatedCopy}>
-                  <Text
-                    style={[
-                      styles.relatedTitle,
-                      {
-                        fontSize: typography.bodySmall.fontSize,
-                        lineHeight: typography.bodySmall.lineHeight,
-                        color: colors.primaryContainer,
-                      },
-                    ]}
-                  >
-                    {siteCard.title}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.relatedUrl,
-                      {
-                        fontSize: typography.label.fontSize,
-                        lineHeight: typography.label.lineHeight,
-                        color: colors.onSurfaceVariant,
-                      },
-                    ]}
-                  >
-                    {siteCard.subtitle}
-                  </Text>
-                </View>
-                <MaterialIcons name={siteCard.inApp ? "chevron-right" : "north-east"} size={14} color={colors.secondary} />
-              </Pressable>
+              <View style={styles.goDeeper}>
+                <GoDeeperCard {...goDeeper} />
+              </View>
 
               <View style={styles.actionsHeader}>
                 <TouchableOpacity
@@ -1321,31 +1284,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   // The dailypaths.org link, as on the wide Reading (ReadingWide.tsx).
-  related: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginTop: 16,
-    borderRadius: layout.borderRadius,
-  },
-  relatedIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  relatedCopy: {
-    flex: 1,
-    minWidth: 0,
-  },
-  relatedTitle: {
-    fontFamily: fonts.bodyFamilySemiBold,
-  },
-  relatedUrl: {
-    fontFamily: fonts.bodyFamily,
-  },
+  goDeeper: { marginTop: 16 },
 });
 
