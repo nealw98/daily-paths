@@ -11,13 +11,11 @@ import { qaLog } from "./qaLog";
  * no app update. A 'general' day has nothing that truly extends its reading
  * and keeps the general link.
  */
-const STORAGE_KEY = "reading_links_v2";
+const STORAGE_KEY = "reading_links_v3";
 const REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
-export type LinkKind = "article" | "guide" | "step" | "reading";
-
 export interface ReadingLink {
-  kind: LinkKind;
+  /** As the card shows it, with the page or reading's title in quotes. */
   title: string;
   /** The page on dailypaths.org. Not set when the link is another reading. */
   path?: string;
@@ -52,7 +50,6 @@ async function readStored(): Promise<void> {
 
 interface LinkRow {
   day_of_year: number;
-  link_type: LinkKind | "general";
   linked_day: number | null;
   path: string | null;
   title: string | null;
@@ -70,17 +67,16 @@ function toLink(row: LinkRow, readingTitles: Map<number, string>): ReadingLink |
     // Taken from the reading itself, so renaming a reading carries over.
     const title = readingTitles.get(row.linked_day);
     return title
-      ? { kind: "reading", title: `${scheduledDayLabel(row.linked_day)}: ${title}`, day: row.linked_day }
+      ? { title: `${scheduledDayLabel(row.linked_day)}: “${title}”`, day: row.linked_day }
       : null;
   }
-  if (row.link_type === "general" || !row.title || !row.path?.startsWith("/")) return null;
-  return { kind: row.link_type, title: row.title, path: row.path };
+  return row.title && row.path?.startsWith("/") ? { title: `“${row.title}”`, path: row.path } : null;
 }
 
 async function fetchRemote(): Promise<void> {
   try {
     const [links, readings] = await Promise.all([
-      supabase.from("reading_links").select("day_of_year, link_type, linked_day, path, title"),
+      supabase.from("reading_links").select("day_of_year, linked_day, path, title"),
       supabase.from("readings").select("day_of_year, title"),
     ]);
     if (links.error) throw links.error;

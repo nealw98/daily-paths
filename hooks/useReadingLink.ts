@@ -4,15 +4,15 @@ import { useReadingDate } from "../contexts/ReadingDateContext";
 import { generalLink, readingMatchLink } from "../constants/siteLinks";
 import { linkInMemory, loadReadingLink, type ReadingLink } from "../utils/readingLinks";
 import { leaveForSite } from "../utils/siteReturn";
-import type { GoDeeperCardProps } from "../components/GoDeeperCard";
+import type { ReadMoreCardProps } from "../components/ReadMoreCard";
 import { dateFromScheduledDay, formatDateLocal, getScheduledDayOfYear } from "../utils/dateUtils";
 
 /**
- * What the Go deeper card under a reading says and opens: the page chosen
+ * What the card under a reading says and opens: the page chosen
  * for that reading, or the general link when none truly extends it. Another
  * daily reading opens here in the app, like picking its date.
  */
-export function useReadingLink(date: Date): GoDeeperCardProps {
+export function useReadingLink(date: Date): ReadMoreCardProps {
   const { openLinkedReading } = useReadingDate();
   const day = getScheduledDayOfYear(date);
   const [loaded, setLoaded] = useState<{ day: number; link: ReadingLink | null } | null>(null);
@@ -32,9 +32,9 @@ export function useReadingLink(date: Date): GoDeeperCardProps {
     leaveForSite(dateKey);
     void Linking.openURL(url);
   };
-  const general: GoDeeperCardProps = {
-    kind: "general",
-    title: "Discover related readings and articles",
+  const general: ReadMoreCardProps = {
+    inApp: false,
+    title: "Articles, guides and daily readings",
     onPress: openSite(generalLink(dateKey)),
   };
 
@@ -43,8 +43,8 @@ export function useReadingLink(date: Date): GoDeeperCardProps {
   if (link.day) {
     const target = dateFromScheduledDay(link.day, date.getFullYear());
     if (!target) return general;
-    return { kind: link.kind, title: link.title, onPress: () => openLinkedReading(target) };
+    return { inApp: true, title: link.title, onPress: () => openLinkedReading(target) };
   }
   if (!link.path) return general;
-  return { kind: link.kind, title: link.title, onPress: openSite(readingMatchLink(link.path, dateKey)) };
+  return { inApp: false, title: link.title, onPress: openSite(readingMatchLink(link.path, dateKey)) };
 }

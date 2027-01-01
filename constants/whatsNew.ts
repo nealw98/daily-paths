@@ -7,10 +7,10 @@
  */
 export const WHATS_NEW = {
   version: "2.10",
-  title: "Go deeper with each reading",
+  title: "Read more after each reading",
   intro:
-    "Finish a reading and there's now somewhere to go next. Look for the Go deeper card at the bottom: an article, a guide, a Step essay or another daily reading, chosen to go with the one you just read.",
+    "Each reading now ends with something more to read, chosen to go with it. It might be an article, guide or Step essay on our website, or a related reading here in the app.",
   // A real link from the list, as it looks under a reading.
-  example: { kind: "guide" as const, title: "Detachment with Love" },
+  example: { inApp: false, title: "“What Is Detachment with Love? How to Practice It”" },
   button: "Continue",
 };

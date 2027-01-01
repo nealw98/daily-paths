@@ -13,7 +13,7 @@ import * as Haptics from "expo-haptics";
 import { Ionicons, MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
 import { fonts, layout, wideType } from "../../constants/theme";
 import { READING_ASIDE_FRACTION } from "../../constants/wideLayout";
-import { GoDeeperCard } from "../GoDeeperCard";
+import { ReadMoreCard } from "../ReadMoreCard";
 import { useReadingLink } from "../../hooks/useReadingLink";
 import { useTheme } from "../../hooks/useTheme";
 import { useTypography } from "../../hooks/useTypography";
@@ -98,7 +98,7 @@ export function ReadingWide({
   const { colors } = useTheme();
   const { typography } = useTypography();
   const insets = useSafeAreaInsets();
-  const goDeeper = useReadingLink(reading.date);
+  const readMore = useReadingLink(reading.date);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   // Kept locally so the heart flips at once, as on the phone Reading.
   const [bookmarked, setBookmarked] = useState(isBookmarked);
@@ -358,7 +358,7 @@ export function ReadingWide({
 
 
       <ReturnToReading />
-      <GoDeeperCard {...goDeeper} />
+      <ReadMoreCard {...readMore} />
     </>
   );
 

@@ -19,7 +19,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { fonts, layout, typography as staticTypography } from "../constants/theme";
-import { GoDeeperCard } from "./GoDeeperCard";
+import { ReadMoreCard } from "./ReadMoreCard";
 import { useReadingLink } from "../hooks/useReadingLink";
 import { useTheme } from "../hooks/useTheme";
 import { useSettings } from "../hooks/useSettings";
@@ -153,7 +153,7 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
 }) => {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const goDeeper = useReadingLink(reading.date);
+  const readMore = useReadingLink(reading.date);
   const [localBookmarked, setLocalBookmarked] = useState(isBookmarked);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -724,8 +724,8 @@ export const ReadingScreen: React.FC<ReadingScreenProps> = ({
 
               <ReturnToReading />
 
-              <View style={styles.goDeeper}>
-                <GoDeeperCard {...goDeeper} />
+              <View style={styles.readMore}>
+                <ReadMoreCard {...readMore} />
               </View>
 
               <View style={styles.actionsHeader}>
@@ -1284,6 +1284,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   // The dailypaths.org link, as on the wide Reading (ReadingWide.tsx).
-  goDeeper: { marginTop: 16 },
+  readMore: { marginTop: 16 },
 });
 

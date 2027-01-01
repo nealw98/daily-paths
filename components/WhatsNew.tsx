@@ -8,7 +8,7 @@ import { MODAL_ORIENTATIONS } from "../constants/modal";
 import { WHATS_NEW } from "../constants/whatsNew";
 import { markWhatsNewSeen, shouldShowWhatsNew } from "../utils/whatsNew";
 import { useAnalytics } from "../utils/analytics";
-import { GoDeeperCard } from "./GoDeeperCard";
+import { ReadMoreCard } from "./ReadMoreCard";
 import { SanctuaryButton } from "./ui/Sanctuary";
 
 /** What a release adds (constants/whatsNew.ts), over the whole screen. */
@@ -57,7 +57,7 @@ export function WhatsNewContent({ onClose }: { onClose: () => void }) {
 
           {/* As it looks under a reading; here it opens nothing. */}
           <View style={styles.example}>
-            <GoDeeperCard {...WHATS_NEW.example} />
+            <ReadMoreCard {...WHATS_NEW.example} />
           </View>
         </View>
       </ScrollView>

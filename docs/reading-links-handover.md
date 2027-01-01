@@ -14,7 +14,7 @@ A reading gets its own link only when the page truly extends it. Otherwise it ke
 
 ## What the app change (PR 1) does
 
-- The "Go deeper" card under a reading (`components/GoDeeperCard.tsx`) names that day's page and what kind it is. Articles, guides and Step essays open on dailypaths.org in the phone's browser (Neal: a real handoff, never a browser inside the app).
+- The card under a reading (`components/ReadMoreCard.tsx`) shows that day's one link, its title in quotes. Articles, guides and Step essays say "Read more on dailypaths.org" and open in the phone's browser (Neal: a real handoff, never a browser inside the app). Another daily reading says "Related reading".
 - Coming back from the website within an hour keeps the reading the link was tapped on; before, reopening the app always went to today (`utils/siteReturn.ts`).
 - Website links carry `app_reading=YYYY-MM-DD`. The website change drafted for it shows "Back to your July 6 reading", which opens `dailypaths://reading?date=YYYY-MM-DD` (`app/+native-intent.tsx`). That website change is not published.
 - Another daily reading opens inside the app, through the same shared date the calendar uses. "Back to July 6" appears above its title and above its card, and Android's Back button does the same. Choosing a day any other way clears it.
@@ -31,7 +31,7 @@ To change a link, edit that day's row:
 - Another reading: `link_type` is `reading`; fill in `linked_day`; empty `path` and `title`. The app takes the title from `readings`.
 - No good match: `link_type` is `general`; empty the other three.
 
-The table refuses a half-filled row. Phones pick up a change within about a day. Page titles are copies, so changing an article's title on the website means updating its rows.
+The table refuses a half-filled row. Phones pick up a change within about a day. `title` is the page's search title (the website's `<title>` without "| Daily Paths"), changed from the short titles on January 1, 2027 (`database/update_reading_links_search_titles.sql`). Titles are copies, so changing an article's title on the website means updating its rows.
 
 ## Untested
 
