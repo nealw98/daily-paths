@@ -14,9 +14,8 @@ A reading gets its own link only when the page truly extends it. Otherwise it ke
 
 ## What the app change (PR 1) does
 
-- The card under a reading (`components/ReadMoreCard.tsx`) shows that day's one link, its title in quotes. Articles, guides and Step essays say "Read more on dailypaths.org" and open in the phone's browser (Neal: a real handoff, never a browser inside the app). Another daily reading says "Related reading".
+- The card under a reading (`components/ReadMoreCard.tsx`) shows that day's one link, its title in quotes. Articles, guides and Step essays say "Read more on dailypaths.org" and open inside the app (`app/site-page.tsx`, `components/SitePage.tsx`), with "Back to January 3" and "Open full site", which opens that page in the phone's browser. Neal chose this on January 1, 2027, replacing an earlier handoff to the browser. Another daily reading says "Related reading".
 - Coming back from the website within an hour keeps the reading the link was tapped on; before, reopening the app always went to today (`utils/siteReturn.ts`).
-- Website links carry `app_reading=YYYY-MM-DD`. The website change drafted for it shows "Back to your July 6 reading", which opens `dailypaths://reading?date=YYYY-MM-DD` (`app/+native-intent.tsx`). That website change is not published.
 - Another daily reading opens inside the app, through the same shared date the calendar uses. "Back to July 6" appears above its title and above its card, and Android's Back button does the same. Choosing a day any other way clears it.
 - The Home card on phones always opens today's reading.
 - The list is saved on the phone and refreshed at most daily from Supabase. With no list, every day shows the general link.

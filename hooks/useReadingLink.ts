@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Linking } from "react-native";
+import { useRouter } from "expo-router";
 import { useReadingDate } from "../contexts/ReadingDateContext";
-import { generalLink, readingMatchLink } from "../constants/siteLinks";
+import { GENERAL_LINK, readingMatchLink } from "../constants/siteLinks";
 import { linkInMemory, loadReadingLink, type ReadingLink } from "../utils/readingLinks";
 import { leaveForSite } from "../utils/siteReturn";
 import type { ReadMoreCardProps } from "../components/ReadMoreCard";
@@ -9,10 +9,12 @@ import { dateFromScheduledDay, formatDateLocal, getScheduledDayOfYear } from "..
 
 /**
  * What the card under a reading says and opens: the page chosen
- * for that reading, or the general link when none truly extends it. Another
- * daily reading opens here in the app, like picking its date.
+ * for that reading, or the general link when none truly extends it. Website pages
+ * open on a screen over the reading; another daily reading opens in its place,
+ * like picking its date.
  */
 export function useReadingLink(date: Date): ReadMoreCardProps {
+  const router = useRouter();
   const { openLinkedReading } = useReadingDate();
   const day = getScheduledDayOfYear(date);
   const [loaded, setLoaded] = useState<{ day: number; link: ReadingLink | null } | null>(null);
@@ -27,15 +29,14 @@ export function useReadingLink(date: Date): ReadMoreCardProps {
     };
   }, [day]);
 
-  const dateKey = formatDateLocal(date);
   const openSite = (url: string) => () => {
-    leaveForSite(dateKey);
-    void Linking.openURL(url);
+    leaveForSite(formatDateLocal(date));
+    router.push({ pathname: "/site-page", params: { url } });
   };
   const general: ReadMoreCardProps = {
     inApp: false,
     title: "Articles, guides and daily readings",
-    onPress: openSite(generalLink(dateKey)),
+    onPress: openSite(GENERAL_LINK),
   };
 
   const link = loaded?.day === day ? loaded.link : linkInMemory(day);
@@ -46,5 +47,5 @@ export function useReadingLink(date: Date): ReadMoreCardProps {
     return { inApp: true, title: link.title, onPress: () => openLinkedReading(target) };
   }
   if (!link.path) return general;
-  return { inApp: false, title: link.title, onPress: openSite(readingMatchLink(link.path, dateKey)) };
+  return { inApp: false, title: link.title, onPress: openSite(readingMatchLink(link.path)) };
 }
